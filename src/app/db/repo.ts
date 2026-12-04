@@ -1,0 +1,83 @@
+import type { Car, Dataset, Prefs, Reading, Reminder, ServiceEntry } from '../../shared/types.ts'
+import { openDb, type Meta } from './db.ts'
+
+export type { Meta }
+
+export function createRepo(name: string) {
+  const db = openDb(name)
+  const tables = [db.cars, db.entries, db.reminders, db.readings, db.kv]
+
+  async function meta(): Promise<Meta> {
+    return (await db.kv.get('meta'))!.value as Meta
+  }
+  async function prefs(): Promise<Prefs> {
+    return (await db.kv.get('prefs'))!.value as Prefs
+  }
+  async function setMeta(patch: Partial<Meta>): Promise<void> {
+    await db.transaction('rw', db.kv, async () => {
+      await db.kv.put({ key: 'meta', value: { ...(await meta()), ...patch } })
+    })
+  }
+
+  /** Runs a data change and records it, in one transaction. */
+  function change(work: () => Promise<unknown>): Promise<void> {
+    return db.transaction('rw', tables, async () => {
+      await work()
+      const current = await meta()
+      await db.kv.put({ key: 'meta', value: { ...current, revision: current.revision + 1, dirtySince: current.dirtySince ?? new Date().toISOString() } })
+    })
+  }
+
+  return {
+    db,
+    meta,
+    setMeta,
+    saveCar: (car: Car) => change(() => db.cars.put(car)),
+    deleteCar: (id: string) =>
+      change(async () => {
+        await db.cars.delete(id)
+        await db.entries.where('carId').equals(id).delete()
+        await db.reminders.where('carId').equals(id).delete()
+        await db.readings.where('carId').equals(id).delete()
+      }),
+    saveEntry: (entry: ServiceEntry) =>
+      change(async () => {
+        await db.entries.put(entry)
+        await db.readings.where('entryId').equals(entry.id).delete()
+        if (entry.odometerKm !== null) {
+          await db.readings.put({ id: `entry-${entry.id}`, carId: entry.carId, date: entry.date, km: entry.odometerKm, entryId: entry.id })
+        }
+      }),
+    deleteEntry: (id: string) =>
+      change(async () => {
+        await db.entries.delete(id)
+        await db.readings.where('entryId').equals(id).delete()
+      }),
+    saveReading: (reading: Reading) => change(() => db.readings.put(reading)),
+    saveReminder: (reminder: Reminder) => change(() => db.reminders.put(reminder)),
+    deleteReminder: (id: string) => change(() => db.reminders.delete(id)),
+    savePrefs: (patch: Partial<Prefs>) => change(async () => db.kv.put({ key: 'prefs', value: { ...(await prefs()), ...patch } })),
+    exportDataset: (): Promise<Dataset> =>
+      db.transaction('r', tables, async () => ({
+        cars: await db.cars.toArray(),
+        entries: await db.entries.toArray(),
+        reminders: await db.reminders.toArray(),
+        readings: await db.readings.toArray(),
+        prefs: await prefs(),
+      })),
+    replaceAll: (data: Dataset) =>
+      change(async () => {
+        await Promise.all([db.cars.clear(), db.entries.clear(), db.reminders.clear(), db.readings.clear()])
+        await db.cars.bulkAdd(data.cars)
+        await db.entries.bulkAdd(data.entries)
+        await db.reminders.bulkAdd(data.reminders)
+        await db.readings.bulkAdd(data.readings)
+        await db.kv.put({ key: 'prefs', value: data.prefs })
+      }),
+    isEmpty: async () => (await Promise.all([db.cars.count(), db.entries.count(), db.reminders.count(), db.readings.count()])).every((n) => n === 0),
+  }
+}
+
+export type Repo = ReturnType<typeof createRepo>
+
+export const repo = createRepo('car-logbook')
