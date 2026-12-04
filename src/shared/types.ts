@@ -1,0 +1,21 @@
+export type ISODate = string
+export type EntryType = 'oil_change' | 'part_change' | 'repair' | 'inspection' | 'insurance' | 'other'
+
+export interface Car { id: string; name: string; plate: string; make: string; model: string; year: number | null }
+export interface Reading { id: string; carId: string; date: ISODate; km: number; entryId: string | null }
+export interface ServiceEntry {
+  id: string; carId: string; date: ISODate; odometerKm: number | null; type: EntryType
+  description: string; parts: string; costMinor: number | null; workshop: string; note: string
+}
+export type Rule =
+  | { kind: 'fixed'; dueDate: ISODate }
+  | { kind: 'interval'; months: number | null; km: number | null; lastDoneDate: ISODate; lastDoneKm: number | null }
+export interface Reminder { id: string; carId: string; title: string; matches: EntryType | null; rule: Rule; exportedDue: ISODate | null }
+export interface Prefs { currency: string; calendarMode: 'feed' | 'oneoff'; feedToken: string }
+export interface Dataset { cars: Car[]; entries: ServiceEntry[]; reminders: Reminder[]; readings: Reading[]; prefs: Prefs }
+export interface DueResult {
+  dueDate: ISODate | null
+  estimated: boolean
+  status: 'overdue' | 'due_now' | 'upcoming' | 'unknown'
+  needsOdometer: boolean
+}
