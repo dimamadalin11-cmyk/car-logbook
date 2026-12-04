@@ -1,4 +1,4 @@
-import { access, mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
+import { mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { parseBackup, UUID, type BackupFile, type BackupInfo } from '../shared/backup.ts'
 import { selectForDeletion } from './retention.ts'
@@ -35,9 +35,10 @@ export function createStore(dataDir: string) {
     if (!UUID.test(backup.lineageId)) throw new Error('Invalid lineage id')
     const folder = join(root, backup.lineageId)
     await mkdir(folder, { recursive: true })
-    let time = now
-    while (await access(join(folder, `${toId(time)}.json`)).then(() => true, () => false)) time = new Date(time.getTime() + 1)
-    const id = toId(time)
+    // The latest upload must sort newest, even if the server clock stands still or goes back.
+    const [newest] = await ids(backup.lineageId)
+    const earliest = newest ? Date.parse(toIso(newest)) + 1 : 0
+    const id = toId(new Date(Math.max(now.getTime(), earliest)))
     const target = join(folder, `${id}.json`)
     await writeFile(`${target}.tmp`, JSON.stringify(backup), { flush: true })
     await rename(`${target}.tmp`, target)

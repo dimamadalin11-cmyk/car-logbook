@@ -28,6 +28,15 @@ describe('store', () => {
     expect((await store.list()).map((f) => f.id).at(-1)).toBe(first.id)
   })
 
+  test('the last upload counts as newest even if the clock goes back', async () => {
+    const store = createStore(dir)
+    await store.save(backup(LINEAGE_A, '2027-01-15'), at('2026-12-04T10:00:00Z'))
+    await store.save(backup(LINEAGE_A, '2027-02-20'), at('2026-12-04T10:00:00Z'))
+    await store.save(backup(LINEAGE_A, '2027-03-30'), at('2026-12-04T09:00:00Z'))
+    const [newest] = await store.list()
+    expect((await store.read(LINEAGE_A, newest!.id))!.data.reminders[0]!.rule).toEqual({ kind: 'fixed', dueDate: '2027-03-30' })
+  })
+
   test('one lineage never prunes another', async () => {
     const store = createStore(dir)
     await store.save(backup(LINEAGE_A), at('2026-12-04T08:00:00Z'))

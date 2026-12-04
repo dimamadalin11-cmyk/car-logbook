@@ -1,6 +1,9 @@
 import { readFile } from 'node:fs/promises'
 import { createServer as createHttpServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import { extname, join, resolve, sep } from 'node:path'
+import { isEmptyDataset, parseBackup } from '../shared/backup.ts'
+import { buildCalendar, calendarEvents } from '../shared/ics.ts'
+import { createStore } from './store.ts'
 
 export interface ServerOptions {
   staticDir: string
@@ -23,28 +26,27 @@ function send(res: ServerResponse, status: number, type: string, body: string | 
   res.end(body)
 }
 
-// Temporary calendar used for the iPhone checks; removed once the real feed exists.
-function probeCalendar(now: Date, uid: string): string {
-  const day = (offset: number) => new Date(now.getTime() + offset * 86_400_000).toISOString().slice(0, 10).replaceAll('-', '')
-  return [
-    'BEGIN:VCALENDAR',
-    'VERSION:2.0',
-    'PRODID:-//car-logbook//probe//EN',
-    'BEGIN:VEVENT',
-    `UID:${uid}@car-logbook`,
-    `DTSTAMP:${now.toISOString().replace(/[-:]|\.\d{3}/g, '')}`,
-    `DTSTART;VALUE=DATE:${day(2)}`,
-    `DTEND;VALUE=DATE:${day(3)}`,
-    `SUMMARY:Car Logbook test (${uid})`,
-    'BEGIN:VALARM',
-    'ACTION:DISPLAY',
-    'DESCRIPTION:Car Logbook test',
-    'TRIGGER:-P1D',
-    'END:VALARM',
-    'END:VEVENT',
-    'END:VCALENDAR',
-    '',
-  ].join('\r\n')
+const MAX_BODY = 5 * 1024 * 1024
+
+const sendJson = (res: ServerResponse, status: number, value: unknown) =>
+  send(res, status, 'application/json', JSON.stringify(value), { 'cache-control': 'no-store' })
+
+const notFound = (res: ServerResponse) => send(res, 404, 'text/plain', 'Not found')
+
+/** The request body, or null when it is too large. The rest of a large body is read and dropped. */
+function readBody(req: IncomingMessage): Promise<string | null> {
+  return new Promise((done, reject) => {
+    const chunks: Buffer[] = []
+    let size = 0
+    req.on('data', (chunk: Buffer) => {
+      size += chunk.length
+      if (size <= MAX_BODY) return chunks.push(chunk)
+      chunks.length = 0
+      done(null)
+    })
+    req.on('end', () => done(Buffer.concat(chunks).toString('utf8')))
+    req.on('error', reject)
+  })
 }
 
 async function serveStatic(root: string, pathname: string, res: ServerResponse) {
@@ -59,6 +61,25 @@ async function serveStatic(root: string, pathname: string, res: ServerResponse) 
 
 export function createServer(opts: ServerOptions): Server {
   const now = opts.now ?? (() => new Date())
+  const store = createStore(opts.dataDir)
+
+  async function upload(req: IncomingMessage, res: ServerResponse, lineageId: string) {
+    // Requiring JSON makes browsers ask permission before any cross-site upload, which is never given.
+    if (!req.headers['content-type']?.startsWith('application/json')) return sendJson(res, 415, { error: 'expected_json' })
+    const body = await readBody(req)
+    if (body === null) return sendJson(res, 413, { error: 'too_large' })
+    let json: unknown
+    try {
+      json = JSON.parse(body)
+    } catch {
+      return sendJson(res, 400, { error: 'invalid' })
+    }
+    const parsed = parseBackup(json)
+    if (!parsed.ok) return sendJson(res, 400, { error: parsed.reason })
+    if (parsed.backup.lineageId !== lineageId) return sendJson(res, 400, { error: 'lineage_mismatch' })
+    if (isEmptyDataset(parsed.backup.data)) return sendJson(res, 409, { error: 'empty' })
+    return sendJson(res, 201, await store.save(parsed.backup, now()))
+  }
 
   async function handle(req: IncomingMessage, res: ServerResponse) {
     let pathname: string
@@ -66,17 +87,30 @@ export function createServer(opts: ServerOptions): Server {
       // Decoded without URL normalisation, so ".." attempts reach the root check.
       pathname = decodeURIComponent((req.url ?? '/').split('?')[0]!)
     } catch {
-      return send(res, 404, 'text/plain', 'Not found')
+      return notFound(res)
     }
-    if (pathname.includes('\0')) return send(res, 404, 'text/plain', 'Not found')
-    if (req.method !== 'GET') return send(res, 405, 'text/plain', 'Method not allowed')
+    if (pathname.includes('\0')) return notFound(res)
+
+    const lineage = /^\/api\/backups\/([^/]+)$/.exec(pathname)
+    if (req.method === 'PUT' && lineage) return upload(req, res, lineage[1]!)
+    if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'text/plain', 'Method not allowed')
+
     if (pathname === '/health') return send(res, 200, 'application/json', '{"ok":true}')
-    if (pathname === '/probe/feed.ics') return send(res, 200, 'text/calendar; charset=utf-8', probeCalendar(now(), 'probe-feed'))
-    if (pathname === '/probe/one-off.ics') {
-      return send(res, 200, 'text/calendar; charset=utf-8', probeCalendar(now(), 'probe-one-off'), {
-        'content-disposition': 'attachment; filename="car-logbook-test.ics"',
-      })
+    if (pathname === '/api/backups') return sendJson(res, 200, await store.list())
+    const copy = /^\/api\/backups\/([^/]+)\/([^/]+)$/.exec(pathname)
+    if (copy) {
+      const backup = await store.read(copy[1]!, copy[2]!)
+      return backup ? sendJson(res, 200, backup) : notFound(res)
     }
+    const feed = /^\/feed\/([0-9a-f]+)\.ics$/.exec(pathname)
+    if (feed) {
+      const backup = await store.latestByFeedToken(feed[1]!)
+      if (!backup) return notFound(res)
+      const time = now()
+      const events = backup.data.prefs.calendarMode === 'feed' ? calendarEvents(backup.data, time.toISOString().slice(0, 10)) : []
+      return send(res, 200, 'text/calendar; charset=utf-8', buildCalendar(events, time), { 'cache-control': 'no-store' })
+    }
+    if (pathname.startsWith('/api/') || pathname.startsWith('/feed/')) return notFound(res)
     return serveStatic(opts.staticDir, pathname, res)
   }
 
