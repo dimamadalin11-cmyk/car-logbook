@@ -7,6 +7,7 @@ COPY . .
 RUN npm run build
 
 FROM node:26-alpine
+LABEL org.opencontainers.image.source=https://github.com/dimamadalin11-cmyk/car-logbook
 WORKDIR /app
 ENV NODE_ENV=production PORT=8484 DATA_DIR=/data STATIC_DIR=/app/dist
 COPY package.json ./
