@@ -58,7 +58,7 @@ describe('buildCalendar', () => {
   })
 
   test('escapes punctuation and line breaks', () => {
-    expect(unfold(text)).toContain('SUMMARY:Mașină: RCA\\, ITP\; a\\\\b\r\n')
+    expect(unfold(text)).toContain('SUMMARY:Mașină: RCA\\, ITP\\; a\\\\b\r\n')
     expect(unfold(text)).toContain('line one\\nline two')
   })
 

@@ -21,7 +21,7 @@ export function calendarEvents(data: Dataset, today: ISODate): CalEvent[] {
 // 09:00 on the day 30 days before, 7 days before and on the day, counted from midnight.
 const ALARMS = ['-P29DT15H', '-P6DT15H', 'PT9H']
 
-const escapeText = (s: string) => s.replace(/[\;,]/g, '\\$&').replace(/\r\n|\r|\n/g, '\\n')
+const escapeText = (s: string) => s.replace(/[\\;,]/g,'\\$&').replace(/\r\n|\r|\n/g, '\\n')
 const compact = (d: ISODate) => d.replaceAll('-', '')
 
 /** RFC 5545 folding: at most 75 bytes per line, never splitting a character. */
