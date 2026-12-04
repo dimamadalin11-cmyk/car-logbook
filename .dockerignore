@@ -6,3 +6,5 @@ data
 docs
 test-results
 playwright-report
+dist-e2e
+dist-gate
