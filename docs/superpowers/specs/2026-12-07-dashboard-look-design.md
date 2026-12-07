@@ -1,6 +1,6 @@
 # Car Logbook: dashboard look
 
-Date: 2026-12-07. Status: **awaiting the owner's approval**. A small change.
+Date: 2026-12-07. Status: **approved 2026-12-07**. A small change.
 
 "(call)" marks a choice made by the assistant that the owner has not yet agreed to.
 
