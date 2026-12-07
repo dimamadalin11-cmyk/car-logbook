@@ -3,7 +3,7 @@ id: garage-car-logbook
 name: Car Logbook
 tagline: Car service log with calendar reminders
 category: automation
-version: "0.1.0"
+version: "1.0.0"
 port: 8484
 description: >-
   A car service logbook for the phone, with backups and a calendar feed served from your Umbrel.
@@ -18,7 +18,7 @@ repo: https://github.com/dimamadalin11-cmyk/car-logbook
 support: https://github.com/dimamadalin11-cmyk/car-logbook/issues
 gallery: []
 releaseNotes: >-
-  Test version for checking installation and calendar support.
+  First full version: service log, reminders with calendar, offline use, backup and restore.
 dependencies: []
 path: ""
 defaultUsername: ""

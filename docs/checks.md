@@ -1,10 +1,10 @@
 # Platform checks (Task 2)
 
-Status: image v0.1.0 published and pullable without login (amd64, arm64). Checks 2-5 pass; check 1 pending.
+Status: image v0.1.0 published and pullable without login (amd64, arm64). Checks 2-5 pass; check 1 half done (reboot).
 
 | # | Check | Result | Notes |
 |---|-------|--------|-------|
-| 1 | Install survives reboot and update, data included | pending | marker file, reboot, update to 0.1.1 |
+| 1 | Install survives reboot and update, data included | partial | owner, 2026-12-07: marker file and ts.net address survived a reboot; update to 1.0.0 still to check |
 | 2 | `tailscale serve --bg --https=8443 http://localhost:8484` reaches the app | pass | owner, 2026-12-07 |
 | 3 | Calendar subscription to the Tailscale address, alerts kept | pass | owner, 2026-12-07: event shows with alerts; both the pasted https address and the webcal link work |
 | 4 | One-off .ics from the home screen app | pass | owner, 2026-12-07: server file and local file both work, so Task 10 builds the file on the phone |
@@ -23,4 +23,4 @@ Check 1 (reboot and update) comes after these and needs a small release (v0.1.1)
 
 ## Resuming
 
-Work is on branch `build` (not pushed since v0.1.0). Tasks 1-11 and Task 12 steps 1-4 are done. Next: owner confirms the v1.0.0 release (Task 12 step 5), then `docs/iphone-checklist.md`.
+Work is on branch `build` (not pushed since v0.1.0). Tasks 1-11 and Task 12 steps 1-4 are done. Next: update the app on Umbrel, check the marker again, then `docs/iphone-checklist.md`.
