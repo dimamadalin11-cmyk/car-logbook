@@ -1,9 +1,13 @@
 import { useEffect, useState } from 'react'
 import { isInstalled } from './installed.ts'
+import type { ServiceEntry } from '../shared/types.ts'
 import { CarHistory } from './screens/CarHistory.tsx'
 import { Cars } from './screens/Cars.tsx'
+import { DueNext } from './screens/DueNext.tsx'
 import { EntryForm } from './screens/EntryForm.tsx'
 import { FirstRun } from './screens/FirstRun.tsx'
+import { Reminders } from './screens/Reminders.tsx'
+import { matchingReminders, RestartOffer } from './screens/RestartOffer.tsx'
 import { useData } from './useData.ts'
 
 const TABS = { due: 'Due next', cars: 'Cars', add: 'Add', reminders: 'Reminders', settings: 'Settings' } as const
@@ -19,6 +23,8 @@ function Logbook() {
   const [carId, setCarId] = useState<string | null>(null)
   const [entryId, setEntryId] = useState<string | null>(null)
   const [addingCar, setAddingCar] = useState(false)
+  // Reminders still to be offered after saving an entry.
+  const [offer, setOffer] = useState<{ entry: ServiceEntry; ids: string[] } | null>(null)
 
   useEffect(() => {
     void navigator.storage?.persist?.()
@@ -28,6 +34,7 @@ function Logbook() {
     setTab(next)
     setEntryId(null)
     setAddingCar(false)
+    setOffer(null)
     if (next === 'cars') setCarId(null)
     window.scrollTo(0, 0)
   }
@@ -36,6 +43,11 @@ function Logbook() {
     if (error) return <p role="alert" className="error">The logbook could not be opened. Close the app and open it again. ({error})</p>
     if (!data) return <p role="status">Opening your logbook…</p>
     const car = data.cars.find((c) => c.id === carId)
+    const offered = data.reminders.find((r) => r.id === offer?.ids[0])
+    if (offer && offered) {
+      const next = (entry: ServiceEntry) => setOffer({ entry, ids: offer.ids.slice(1) })
+      return <RestartOffer key={offered.id} data={data} entry={offer.entry} reminder={offered} onDone={next} />
+    }
     if (tab === 'cars') {
       return car ? (
         <CarHistory key={car.id} data={data} car={car} onBack={() => setCarId(null)} onEdit={(id) => { setEntryId(id); setTab('add') }} />
@@ -55,8 +67,16 @@ function Logbook() {
         )
       }
       const entry = data.entries.find((e) => e.id === entryId) ?? null
-      return <EntryForm key={entry?.id ?? 'new'} data={data} entry={entry} carId={first.id} onSaved={(saved) => { setCarId(saved.carId); setEntryId(null); setTab('cars') }} />
+      return <EntryForm key={entry?.id ?? 'new'} data={data} entry={entry} carId={first.id} onSaved={(saved) => {
+        setCarId(saved.carId)
+        setEntryId(null)
+        setTab('cars')
+        // Only a newly logged entry offers to move reminders on; editing one does not.
+        if (!entry) setOffer({ entry: saved, ids: matchingReminders(data, saved).map((r) => r.id) })
+      }} />
     }
+    if (tab === 'due') return <DueNext data={data} />
+    if (tab === 'reminders') return <Reminders data={data} onAddCar={() => { go('cars'); setAddingCar(true) }} />
     return <><h1>{TABS[tab]}</h1><p>Not built yet.</p></>
   }
 

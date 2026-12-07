@@ -37,3 +37,5 @@ button.link { border: 0; background: none; padding-left: 0; color: var(--accent)
 .tabs { position: fixed; inset: auto 0 0 0; display: grid; grid-template-columns: repeat(5, 1fr); background: var(--surface); border-top: 1px solid var(--line); padding: 4px 4px calc(env(safe-area-inset-bottom) + 4px); }
 .tabs button { border: 0; background: none; padding: 6px 2px; font-size: .8rem; color: var(--muted); overflow-wrap: normal; }
 .tabs button[aria-current] { color: var(--accent); font-weight: 700; }
+.entry h2 { margin: 0 0 4px; }
+.due-overdue, .due-due_now { border-left: 4px solid var(--danger); }
