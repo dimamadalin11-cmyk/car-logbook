@@ -43,16 +43,16 @@ describe('reminderProgress', () => {
 
 describe('kmGauge', () => {
   test('a reading below the last service never shows more than the interval left', () => {
-    expect(kmGauge([interval({})], [reading(500)])).toEqual({ title: 'Oil change', kmLeft: 10000, share: 0 })
+    expect(kmGauge([interval({})], [reading(500)])).toMatchObject({ reminder: { title: 'Oil change' }, kmLeft: 10000, share: 0 })
   })
 
   test('a passed limit shows nothing left, never a negative number', () => {
-    expect(kmGauge([interval({})], [reading(12000)])).toEqual({ title: 'Oil change', kmLeft: 0, share: 1 })
+    expect(kmGauge([interval({})], [reading(12000)])).toMatchObject({ reminder: { title: 'Oil change' }, kmLeft: 0, share: 1 })
   })
 
   test('the nearest km reminder wins', () => {
     const reminders = [interval({ km: 30000 }, 'Belt'), interval({}, 'Oil change')]
-    expect(kmGauge(reminders, [reading(7800)])).toMatchObject({ title: 'Oil change', kmLeft: 3200 })
+    expect(kmGauge(reminders, [reading(7800)])).toMatchObject({ reminder: { title: 'Oil change' }, kmLeft: 3200 })
   })
 
   test('nothing to show without a km reminder or a reading', () => {

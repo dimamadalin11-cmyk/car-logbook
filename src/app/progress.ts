@@ -30,12 +30,13 @@ export function reminderProgress(r: Reminder, readings: Reading[], today: ISODat
 }
 
 /** The km-based reminder closest to its limit, for one car's reminders and readings. */
-export function kmGauge(reminders: Reminder[], readings: Reading[]): { title: string; kmLeft: number; share: number } | null {
+export function kmGauge(reminders: Reminder[], readings: Reading[]): { reminder: Reminder; kmLeft: number; share: number } | null {
   const latest = latestReading(readings)
   if (!latest) return null
-  const figures = reminders.flatMap(({ title, rule }) => {
+  const figures = reminders.flatMap((reminder) => {
+    const { rule } = reminder
     if (rule.kind !== 'interval' || rule.km === null || rule.lastDoneKm === null) return []
-    return [{ title, kmLeft: clamp(rule.lastDoneKm + rule.km - latest.km, rule.km), share: clamp((latest.km - rule.lastDoneKm) / rule.km) }]
+    return [{ reminder, kmLeft: clamp(rule.lastDoneKm + rule.km - latest.km, rule.km), share: clamp((latest.km - rule.lastDoneKm) / rule.km) }]
   })
   return figures.sort((a, b) => a.kmLeft - b.kmLeft)[0] ?? null
 }

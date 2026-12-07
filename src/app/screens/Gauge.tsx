@@ -1,10 +1,12 @@
 import { useState } from 'react'
+import { computeDue } from '../../shared/due.ts'
 import { latestReading } from '../../shared/mileage.ts'
 import type { Dataset } from '../../shared/types.ts'
-import { formatKm } from '../format.ts'
-import { kmGauge } from '../progress.ts'
+import { formatKm, today } from '../format.ts'
+import { kmGauge, reminderProgress } from '../progress.ts'
 
 const ARC = 'M16 100a84 84 0 0 1 168 0'
+const STROKE = { red: 'var(--danger)', amber: 'var(--amber)', teal: 'var(--accent)' }
 
 /** One car's odometer, with an arc for its nearest km-based service. */
 export function Gauge({ data }: { data: Dataset }) {
@@ -14,6 +16,11 @@ export function Gauge({ data }: { data: Dataset }) {
   const readings = data.readings.filter((r) => r.carId === car.id)
   const km = latestReading(readings)?.km ?? null
   const service = kmGauge(data.reminders.filter((r) => r.carId === car.id), readings)
+  // Months and the estimated date count too, so the gauge says what the reminder's card says.
+  const status = service && computeDue(service.reminder, readings, today()).status
+  const late = status === 'overdue' || status === 'due_now'
+  const tone = (service && reminderProgress(service.reminder, readings, today())?.tone) || 'teal'
+  const share = late ? 1 : (service?.share ?? 0)
 
   return (
     <section className="gauge" aria-label="Odometer">
@@ -25,14 +32,14 @@ export function Gauge({ data }: { data: Dataset }) {
       <div className="dial">
         <svg viewBox="0 0 200 112" fill="none" strokeWidth="12" strokeLinecap="round" aria-hidden="true">
           <path d={ARC} stroke="var(--line)" />
-          {service && service.share > 0 && <path d={ARC} stroke="var(--accent)" pathLength={100} strokeDasharray={`${service.share * 100} 100`} />}
+          {share > 0 && <path d={ARC} data-tone={tone} stroke={STROKE[tone]} pathLength={100} strokeDasharray={`${share * 100} 100`} />}
         </svg>
         <p>
           {km === null ? <span>No odometer reading</span> : <><strong className="odometer">{km.toLocaleString('en-GB')}</strong><span>km</span></>}
         </p>
       </div>
       <p className="meta">{car.name}</p>
-      {service && <p>{service.title}: {service.kmLeft === 0 ? 'due now' : `${formatKm(service.kmLeft)} left`}</p>}
+      {service && <p>{service.reminder.title}: {status === 'overdue' ? 'overdue' : late ? 'due now' : `${formatKm(service.kmLeft)} left`}</p>}
     </section>
   )
 }
