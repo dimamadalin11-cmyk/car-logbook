@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { Dataset, Reminder } from '../../shared/types.ts'
 import { repo } from '../db/repo.ts'
+import { Icon } from '../Icon.tsx'
 import { formatDate, formatKm } from '../format.ts'
 import { ReminderForm } from './ReminderForm.tsx'
 
@@ -31,7 +32,7 @@ export function Reminders({ data, onAddCar }: { data: Dataset; onAddCar: () => v
       <ul className="list" aria-label="Reminders">
         {data.reminders.map((r) => (
           <li key={r.id} className="entry">
-            <p><strong>{r.title}</strong> <span>{data.cars.find((c) => c.id === r.carId)?.name}</span></p>
+            <p className="title"><Icon name={r.matches ?? 'bell'} /><strong>{r.title}</strong> <span className="meta">{data.cars.find((c) => c.id === r.carId)?.name}</span></p>
             <p className="meta">{describe(r)}</p>
             <div className="actions">
               <button onClick={() => setEditing(r.id)}>Edit reminder</button>

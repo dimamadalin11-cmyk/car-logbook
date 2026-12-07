@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { costTotals } from '../../shared/money.ts'
 import type { Car, Dataset } from '../../shared/types.ts'
 import { repo } from '../db/repo.ts'
+import { Icon } from '../Icon.tsx'
 import { ENTRY_TYPES, formatDate, formatKm, formatMoney } from '../format.ts'
 import { CarForm, currentKm } from './Cars.tsx'
 
@@ -39,7 +40,7 @@ export function CarHistory({ data, car, onEdit, onBack }: { data: Dataset; car: 
       <ul className="list" aria-label="Service history">
         {entries.map((e) => (
           <li key={e.id} className="entry">
-            <p><strong>{ENTRY_TYPES[e.type]}</strong> <span>{formatDate(e.date)}</span></p>
+            <p className="title"><Icon name={e.type} /><strong>{ENTRY_TYPES[e.type]}</strong> <span className="meta">{formatDate(e.date)}</span></p>
             {e.description && <p>{e.description}</p>}
             <p className="meta">
               {[e.odometerKm !== null && formatKm(e.odometerKm), e.costMinor !== null && formatMoney(e.costMinor, currency), e.parts, e.workshop].filter(Boolean).join(' · ')}

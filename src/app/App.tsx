@@ -5,6 +5,7 @@ import { isEmptyDataset } from '../shared/backup.ts'
 import type { ServiceEntry } from '../shared/types.ts'
 import { listBackups } from './backup/client.ts'
 import { useAutoBackup } from './backup/useAutoBackup.ts'
+import { Icon, type IconName } from './Icon.tsx'
 import { CarHistory } from './screens/CarHistory.tsx'
 import { Cars } from './screens/Cars.tsx'
 import { DueNext } from './screens/DueNext.tsx'
@@ -18,6 +19,7 @@ import { useData, useMeta } from './useData.ts'
 
 const TABS = { due: 'Due next', cars: 'Cars', add: 'Add', reminders: 'Reminders', settings: 'Settings' } as const
 type Tab = keyof typeof TABS
+const TAB_ICONS: Record<Tab, IconName> = { due: 'due', cars: 'car', add: 'add', reminders: 'bell', settings: 'gear' }
 
 export function App() {
   return isInstalled() ? <Logbook /> : <FirstRun />
@@ -100,7 +102,7 @@ function Logbook() {
       {!offerRestore && (
         <nav className="tabs" aria-label="Main">
           {(Object.keys(TABS) as Tab[]).map((key) => (
-            <button key={key} aria-current={tab === key ? 'page' : undefined} onClick={() => go(key)}>{TABS[key]}</button>
+            <button key={key} aria-current={tab === key ? 'page' : undefined} onClick={() => go(key)}><Icon name={TAB_ICONS[key]} />{TABS[key]}</button>
           ))}
         </nav>
       )}

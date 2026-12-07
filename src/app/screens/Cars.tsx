@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { conflictsWithHistory, latestReading } from '../../shared/mileage.ts'
 import type { Car, Dataset } from '../../shared/types.ts'
 import { repo } from '../db/repo.ts'
+import { Icon } from '../Icon.tsx'
 import { formatKm, parseKm, today } from '../format.ts'
 import { Field } from './Field.tsx'
 
@@ -66,7 +67,7 @@ export function Cars({ data, adding, onAdding, onOpen }: { data: Dataset; adding
           return (
             <li key={car.id}>
               <button className="row" onClick={() => onOpen(car.id)}>
-                <span><strong>{car.name}</strong><small>{[car.plate, car.make, car.model, car.year].filter(Boolean).join(' · ')}</small></span>
+                <span className="title"><Icon name="car" /><span><strong>{car.name}</strong><small>{[car.plate, car.make, car.model, car.year].filter(Boolean).join(' · ')}</small></span></span>
                 <span className="odometer">{km === null ? 'no reading' : formatKm(km)}</span>
               </button>
             </li>
