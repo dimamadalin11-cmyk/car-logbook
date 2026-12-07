@@ -7,7 +7,10 @@ import type { Dataset, DueResult, Reading, Reminder } from '../../shared/types.t
 import { downloadReminder } from '../calendarFile.ts'
 import { repo, type Meta } from '../db/repo.ts'
 import { formatDate, formatKm, parseKm, today } from '../format.ts'
+import { Icon } from '../Icon.tsx'
+import { reminderProgress } from '../progress.ts'
 import { Field } from './Field.tsx'
+import { Gauge } from './Gauge.tsx'
 
 const RANK: Record<DueResult['status'], number> = { overdue: 0, due_now: 1, upcoming: 2, unknown: 3 }
 const LABEL: Record<DueResult['status'], string> = { overdue: 'Overdue', due_now: 'Due now', upcoming: 'Upcoming', unknown: 'No date yet' }
@@ -39,6 +42,17 @@ function OdometerPrompt({ carId, readings }: { carId: string; readings: Reading[
       {error && <p role="alert" className="error">{error}</p>}
       <button type="submit">Save reading</button>
     </form>
+  )
+}
+
+function Bar({ reminder, readings }: { reminder: Reminder; readings: Reading[] }) {
+  const progress = reminderProgress(reminder, readings, today())
+  if (!progress) return null
+  const percent = Math.round(progress.share * 100)
+  return (
+    <div className={`bar ${progress.tone}`} role="progressbar" aria-label={`${reminder.title} used up`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
+      <i style={{ width: `${percent}%` }} />
+    </div>
   )
 }
 
@@ -78,17 +92,22 @@ export function DueNext({ data, meta }: { data: Dataset; meta: Meta }) {
     <>
       <h1>Due next</h1>
       {stale && <p role="alert" className="error">Changes since {formatDate(meta.dirtySince!.slice(0, 10))} are not backed up. Open Settings.</p>}
+      <Gauge data={data} />
       {items.length === 0 && <p>Nothing to show yet. Add a reminder under Reminders.</p>}
       <ul className="list" aria-label="Due next">
         {items.map(({ reminder, readings, due }) => (
           <li key={reminder.id} className={`entry due-${due.status}`}>
-            <h2>{reminder.title}</h2>
+            <div className="title">
+              <Icon name={reminder.matches ?? 'bell'} />
+              <h2>{reminder.title}</h2>
+            </div>
             <p className="meta">{data.cars.find((c) => c.id === reminder.carId)?.name}</p>
             <p>
               <strong>{LABEL[due.status]}</strong>
               {due.dueDate && ` · ${formatDate(due.dueDate)}`}
               {due.estimated && ' (estimated)'}
             </p>
+            <Bar reminder={reminder} readings={readings} />
             {due.needsOdometer && <OdometerPrompt carId={reminder.carId} readings={readings} />}
             {data.prefs.calendarMode === 'oneoff' && <Calendar data={data} reminder={reminder} due={due} />}
           </li>

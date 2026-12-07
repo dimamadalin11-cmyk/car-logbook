@@ -33,3 +33,80 @@ test('cars and history entries carry icons', async ({ page }) => {
   await page.getByRole('button', { name: 'Save entry' }).click()
   await expect(page.getByRole('list', { name: 'Service history' }).locator('svg[data-icon="oil_change"]')).toHaveCount(1)
 })
+
+const region = (page: Page) => page.getByRole('region', { name: 'Odometer' })
+const card = (page: Page, title: string) =>
+  page.getByRole('list', { name: 'Due next' }).getByRole('listitem').filter({ has: page.getByRole('heading', { name: title, exact: true }) })
+
+async function addReminder(page: Page, title: string, rule: { due?: string; km?: string; lastKm?: string; car?: string }) {
+  await tab(page, 'Reminders')
+  await page.getByRole('button', { name: 'Add reminder' }).click()
+  if (rule.car) await page.getByLabel('Car').selectOption({ label: rule.car })
+  await page.getByLabel('Title').fill(title)
+  if (rule.due) {
+    await page.getByLabel('Due date').fill(rule.due)
+  } else {
+    await page.getByLabel('Repeats').selectOption('interval')
+    await page.getByLabel('Every (km)').fill(rule.km!)
+    await page.getByLabel('Last done at (km)').fill(rule.lastKm!)
+  }
+  await page.getByRole('button', { name: 'Save reminder' }).click()
+  await expect(page.getByRole('button', { name: 'Add reminder' })).toBeVisible()
+}
+
+test('with no car there is no gauge', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByRole('heading', { name: 'Due next' })).toBeVisible()
+  await expect(region(page)).toHaveCount(0)
+})
+
+test('the gauge shows the odometer and the km left to the nearest service', async ({ page }) => {
+  await page.goto('/')
+  await addCar(page, 'Blue car', '7800')
+  await tab(page, 'Due next')
+  await expect(region(page)).toContainText('7,800')
+  await expect(region(page)).not.toContainText('left')
+  await addReminder(page, 'Oil change', { km: '10000', lastKm: '1000' })
+  await tab(page, 'Due next')
+  await expect(region(page)).toContainText('Blue car')
+  await expect(region(page)).toContainText('Oil change: 3,200 km left')
+})
+
+test('a passed km limit reads due now', async ({ page }) => {
+  await page.goto('/')
+  await addCar(page, 'Blue car', '12000')
+  await addReminder(page, 'Oil change', { km: '10000', lastKm: '1000' })
+  await tab(page, 'Due next')
+  await expect(region(page)).toContainText('Oil change: due now')
+})
+
+test('a car without a reading says so, and its km reminder has no bar', async ({ page }) => {
+  await page.goto('/')
+  await addCar(page)
+  await addReminder(page, 'Oil change', { km: '10000', lastKm: '1000' })
+  await addReminder(page, 'Insurance', { due: '2020-01-01' })
+  await tab(page, 'Due next')
+  await expect(region(page)).toContainText('No odometer reading')
+  await expect(card(page, 'Insurance').getByRole('progressbar')).toHaveAttribute('aria-valuenow', '100')
+  await expect(card(page, 'Insurance')).toContainText('Overdue')
+  await expect(card(page, 'Oil change').getByRole('progressbar')).toHaveCount(0)
+})
+
+test('with two cars the gauge switches, long names and big numbers fit', async ({ page }) => {
+  const first = `First ${'wagon '.repeat(9)}`.trim()
+  const second = `Second ${'x'.repeat(53)}`
+  await page.goto('/')
+  await addCar(page, first, '100')
+  await addCar(page, second, '9999999')
+  await addReminder(page, 'Insurance', { due: '2030-01-01', car: first })
+  await addReminder(page, 'Inspection', { due: '2030-02-01', car: second })
+  await tab(page, 'Due next')
+  const secondButton = region(page).getByRole('button', { name: second })
+  const firstButton = region(page).getByRole('button', { name: first })
+  await secondButton.click()
+  await expect(secondButton).toHaveAttribute('aria-pressed', 'true')
+  await expect(firstButton).toHaveAttribute('aria-pressed', 'false')
+  await expect(region(page)).toContainText('9,999,999')
+  await expect(page.getByRole('list', { name: 'Due next' }).getByRole('listitem')).toHaveCount(2)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+})
