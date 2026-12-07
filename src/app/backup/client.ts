@@ -1,0 +1,46 @@
+import { parseBackup, type BackupFile, type BackupInfo } from '../../shared/backup.ts'
+import type { Repo } from '../db/repo.ts'
+
+export type UploadResult = 'uploaded' | 'skipped_empty' | 'skipped_clean' | 'unreachable' | 'rejected'
+
+const TIMEOUT_MS = 15_000
+
+export async function buildBackup(repo: Repo, now: Date): Promise<BackupFile> {
+  const { lineageId } = await repo.meta()
+  return { formatVersion: 1, createdAt: now.toISOString(), lineageId, data: await repo.exportDataset() }
+}
+
+export async function uploadIfNeeded(deps: { repo: Repo; fetch: typeof fetch; now: () => Date }): Promise<UploadResult> {
+  const { repo, now } = deps
+  if (await repo.isEmpty()) return 'skipped_empty'
+  // Read before the data, so a change made from here on leaves the logbook marked as not backed up.
+  const { revision, dirtySince } = await repo.meta()
+  if (dirtySince === null) return 'skipped_clean'
+  const backup = await buildBackup(repo, now())
+  let response: Response
+  try {
+    response = await deps.fetch(`/api/backups/${backup.lineageId}`, {
+      method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(backup), signal: AbortSignal.timeout(TIMEOUT_MS),
+    })
+  } catch {
+    return 'unreachable'
+  }
+  if (response.status !== 201) return 'rejected'
+  await repo.markBackedUp(revision, backup.createdAt)
+  return 'uploaded'
+}
+
+/** The copies kept on the home lab, newest first. Throws when the lab cannot be reached. */
+export async function listBackups(send: typeof fetch): Promise<BackupInfo[]> {
+  const response = await send('/api/backups', { signal: AbortSignal.timeout(TIMEOUT_MS) })
+  if (!response.ok) throw new Error(`Listing backups failed (${response.status})`)
+  return (await response.json()) as BackupInfo[]
+}
+
+export async function restore(info: BackupInfo, deps: { repo: Repo; fetch: typeof fetch }): Promise<void> {
+  const response = await deps.fetch(`/api/backups/${info.lineageId}/${info.id}`, { signal: AbortSignal.timeout(TIMEOUT_MS) })
+  if (!response.ok) throw new Error(`Reading the backup failed (${response.status})`)
+  const parsed = parseBackup(await response.json())
+  if (!parsed.ok) throw new Error(`The backup is ${parsed.reason}`)
+  await deps.repo.replaceAll(parsed.backup.data, { lineageId: info.lineageId, restoreAnswered: true, lastBackupAt: info.storedAt })
+}

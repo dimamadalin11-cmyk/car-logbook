@@ -32,6 +32,12 @@ export function createRepo(name: string) {
     db,
     meta,
     setMeta,
+    /** Records a successful upload of the data as it was at `revision`. */
+    markBackedUp: (revision: number, at: string) =>
+      db.transaction('rw', db.kv, async () => {
+        const current = await meta()
+        await db.kv.put({ key: 'meta', value: { ...current, lastBackupAt: at, dirtySince: current.revision === revision ? null : at } })
+      }),
     saveCar: (car: Car) => change(() => db.cars.put(car)),
     deleteCar: (id: string) =>
       change(async () => {
@@ -65,8 +71,9 @@ export function createRepo(name: string) {
         readings: await db.readings.toArray(),
         prefs: await prefs(),
       })),
-    replaceAll: (data: Dataset) =>
+    replaceAll: (data: Dataset, patch: Partial<Meta> = {}) =>
       change(async () => {
+        await db.kv.put({ key: 'meta', value: { ...(await meta()), ...patch } })
         await Promise.all([db.cars.clear(), db.entries.clear(), db.reminders.clear(), db.readings.clear()])
         await db.cars.bulkAdd(data.cars)
         await db.entries.bulkAdd(data.entries)

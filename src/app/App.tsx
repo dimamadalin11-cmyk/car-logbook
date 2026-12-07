@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react'
 import { isInstalled } from './installed.ts'
+import type { BackupInfo } from '../shared/backup.ts'
+import { isEmptyDataset } from '../shared/backup.ts'
 import type { ServiceEntry } from '../shared/types.ts'
+import { listBackups } from './backup/client.ts'
+import { useAutoBackup } from './backup/useAutoBackup.ts'
 import { CarHistory } from './screens/CarHistory.tsx'
 import { Cars } from './screens/Cars.tsx'
 import { DueNext } from './screens/DueNext.tsx'
@@ -8,7 +12,9 @@ import { EntryForm } from './screens/EntryForm.tsx'
 import { FirstRun } from './screens/FirstRun.tsx'
 import { Reminders } from './screens/Reminders.tsx'
 import { matchingReminders, RestartOffer } from './screens/RestartOffer.tsx'
-import { useData } from './useData.ts'
+import { RestoreOffer } from './screens/RestoreOffer.tsx'
+import { Settings } from './screens/Settings.tsx'
+import { useData, useMeta } from './useData.ts'
 
 const TABS = { due: 'Due next', cars: 'Cars', add: 'Add', reminders: 'Reminders', settings: 'Settings' } as const
 type Tab = keyof typeof TABS
@@ -19,6 +25,9 @@ export function App() {
 
 function Logbook() {
   const { data, error } = useData()
+  const meta = useMeta()
+  const [copies, setCopies] = useState<BackupInfo[]>([])
+  useAutoBackup(meta?.revision)
   const [tab, setTab] = useState<Tab>('due')
   const [carId, setCarId] = useState<string | null>(null)
   const [entryId, setEntryId] = useState<string | null>(null)
@@ -28,7 +37,11 @@ function Logbook() {
 
   useEffect(() => {
     void navigator.storage?.persist?.()
+    // Without the lab there is nothing to offer; the next open asks again.
+    listBackups(window.fetch.bind(window)).then(setCopies, () => {})
   }, [])
+
+  const offerRestore = !!data && !!meta && !meta.restoreAnswered && isEmptyDataset(data) && copies.length > 0
 
   function go(next: Tab) {
     setTab(next)
@@ -41,7 +54,8 @@ function Logbook() {
 
   function screen() {
     if (error) return <p role="alert" className="error">The logbook could not be opened. Close the app and open it again. ({error})</p>
-    if (!data) return <p role="status">Opening your logbook…</p>
+    if (!data || !meta) return <p role="status">Opening your logbook…</p>
+    if (offerRestore) return <RestoreOffer copies={copies} />
     const car = data.cars.find((c) => c.id === carId)
     const offered = data.reminders.find((r) => r.id === offer?.ids[0])
     if (offer && offered) {
@@ -75,19 +89,21 @@ function Logbook() {
         if (!entry) setOffer({ entry: saved, ids: matchingReminders(data, saved).map((r) => r.id) })
       }} />
     }
-    if (tab === 'due') return <DueNext data={data} />
+    if (tab === 'due') return <DueNext data={data} meta={meta} />
     if (tab === 'reminders') return <Reminders data={data} onAddCar={() => { go('cars'); setAddingCar(true) }} />
-    return <><h1>{TABS[tab]}</h1><p>Not built yet.</p></>
+    return <Settings data={data} meta={meta} />
   }
 
   return (
     <>
       <main className="screen">{screen()}</main>
-      <nav className="tabs" aria-label="Main">
-        {(Object.keys(TABS) as Tab[]).map((key) => (
-          <button key={key} aria-current={tab === key ? 'page' : undefined} onClick={() => go(key)}>{TABS[key]}</button>
-        ))}
-      </nav>
+      {!offerRestore && (
+        <nav className="tabs" aria-label="Main">
+          {(Object.keys(TABS) as Tab[]).map((key) => (
+            <button key={key} aria-current={tab === key ? 'page' : undefined} onClick={() => go(key)}>{TABS[key]}</button>
+          ))}
+        </nav>
+      )}
     </>
   )
 }

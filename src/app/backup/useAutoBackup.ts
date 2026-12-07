@@ -1,0 +1,29 @@
+import { useEffect } from 'react'
+import { repo } from '../db/repo.ts'
+import { uploadIfNeeded, type UploadResult } from './client.ts'
+
+let queue: Promise<unknown> = Promise.resolve()
+
+/** Uploads run one after another. */
+export function backUpNow(): Promise<UploadResult> {
+  const result = queue.then(() => uploadIfNeeded({ repo, fetch: window.fetch.bind(window), now: () => new Date() }))
+  queue = result.catch(() => {})
+  return result
+}
+
+const quietly = () => void backUpNow().catch(() => {}) // a failure stays visible as "not yet backed up"
+
+/** Uploads on open, on return to the foreground, and 5 seconds after the last change. */
+export function useAutoBackup(revision: number | undefined) {
+  useEffect(() => {
+    quietly()
+    const onVisible = () => document.visibilityState === 'visible' && quietly()
+    document.addEventListener('visibilitychange', onVisible)
+    return () => document.removeEventListener('visibilitychange', onVisible)
+  }, [])
+  useEffect(() => {
+    if (!revision) return
+    const timer = setTimeout(quietly, 5000)
+    return () => clearTimeout(timer)
+  }, [revision])
+}

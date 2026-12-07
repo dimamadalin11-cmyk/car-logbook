@@ -1,9 +1,11 @@
 import { useState, type FormEvent } from 'react'
+import { isEmptyDataset } from '../../shared/backup.ts'
+import { diffDays } from '../../shared/dates.ts'
 import { computeDue } from '../../shared/due.ts'
 import { conflictsWithHistory, latestReading } from '../../shared/mileage.ts'
 import type { Dataset, DueResult, Reading, Reminder } from '../../shared/types.ts'
 import { downloadReminder } from '../calendarFile.ts'
-import { repo } from '../db/repo.ts'
+import { repo, type Meta } from '../db/repo.ts'
 import { formatDate, formatKm, parseKm, today } from '../format.ts'
 import { Field } from './Field.tsx'
 
@@ -63,7 +65,8 @@ function Calendar({ data, reminder, due }: { data: Dataset; reminder: Reminder; 
   )
 }
 
-export function DueNext({ data }: { data: Dataset }) {
+export function DueNext({ data, meta }: { data: Dataset; meta: Meta }) {
+  const stale = !isEmptyDataset(data) && meta.dirtySince !== null && diffDays(meta.dirtySince.slice(0, 10), today()) > 14
   const items = data.reminders
     .map((reminder) => {
       const readings = data.readings.filter((r) => r.carId === reminder.carId)
@@ -74,6 +77,7 @@ export function DueNext({ data }: { data: Dataset }) {
   return (
     <>
       <h1>Due next</h1>
+      {stale && <p role="alert" className="error">Changes since {formatDate(meta.dirtySince!.slice(0, 10))} are not backed up. Open Settings.</p>}
       {items.length === 0 && <p>Nothing to show yet. Add a reminder under Reminders.</p>}
       <ul className="list" aria-label="Due next">
         {items.map(({ reminder, readings, due }) => (
