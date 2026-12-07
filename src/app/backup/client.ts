@@ -6,17 +6,16 @@ export type UploadResult = 'uploaded' | 'skipped_empty' | 'skipped_clean' | 'unr
 const TIMEOUT_MS = 15_000
 
 export async function buildBackup(repo: Repo, now: Date): Promise<BackupFile> {
-  const { lineageId } = await repo.meta()
-  return { formatVersion: 1, createdAt: now.toISOString(), lineageId, data: await repo.exportDataset() }
+  const { meta, data } = await repo.snapshot()
+  return { formatVersion: 1, createdAt: now.toISOString(), lineageId: meta.lineageId, data }
 }
 
 export async function uploadIfNeeded(deps: { repo: Repo; fetch: typeof fetch; now: () => Date }): Promise<UploadResult> {
   const { repo, now } = deps
   if (await repo.isEmpty()) return 'skipped_empty'
-  // Read before the data, so a change made from here on leaves the logbook marked as not backed up.
-  const { revision, dirtySince } = await repo.meta()
-  if (dirtySince === null) return 'skipped_clean'
-  const backup = await buildBackup(repo, now())
+  const { meta, data } = await repo.snapshot()
+  if (meta.dirtySince === null) return 'skipped_clean'
+  const backup: BackupFile = { formatVersion: 1, createdAt: now().toISOString(), lineageId: meta.lineageId, data }
   let response: Response
   try {
     response = await deps.fetch(`/api/backups/${backup.lineageId}`, {
@@ -26,7 +25,7 @@ export async function uploadIfNeeded(deps: { repo: Repo; fetch: typeof fetch; no
     return 'unreachable'
   }
   if (response.status !== 201) return 'rejected'
-  await repo.markBackedUp(revision, backup.createdAt)
+  await repo.markBackedUp(meta.revision, backup.createdAt)
   return 'uploaded'
 }
 
@@ -42,5 +41,5 @@ export async function restore(info: BackupInfo, deps: { repo: Repo; fetch: typeo
   if (!response.ok) throw new Error(`Reading the backup failed (${response.status})`)
   const parsed = parseBackup(await response.json())
   if (!parsed.ok) throw new Error(`The backup is ${parsed.reason}`)
-  await deps.repo.replaceAll(parsed.backup.data, { lineageId: info.lineageId, restoreAnswered: true, lastBackupAt: info.storedAt })
+  await deps.repo.replaceAll(parsed.backup.data, { restoreAnswered: true, lastBackupAt: info.storedAt })
 }

@@ -66,13 +66,14 @@ describe('uploadIfNeeded', () => {
 describe('restore', () => {
   const info: BackupInfo = { lineageId: LINEAGE_B, id: '2026-03-01T10-00-00-000Z', storedAt: '2026-03-01T10:00:00.000Z', cars: 1, entries: 1, reminders: 1 }
 
-  test('replaces the data and adopts that backup lineage', async () => {
+  test('replaces the data and starts a new history', async () => {
     await repo.saveCar({ ...car, id: 'old' })
     const send = answer(200, backup(LINEAGE_B))
     await restore(info, { repo, fetch: send })
     expect(send.mock.calls[0]![0]).toBe(`/api/backups/${LINEAGE_B}/${info.id}`)
     expect(await repo.exportDataset()).toEqual(backup(LINEAGE_B).data)
-    expect(await repo.meta()).toMatchObject({ lineageId: LINEAGE_B, restoreAnswered: true, lastBackupAt: info.storedAt })
+    expect((await repo.meta()).lineageId).not.toBe(LINEAGE_B)
+    expect(await repo.meta()).toMatchObject({ restoreAnswered: true, lastBackupAt: info.storedAt })
     // The restored copy is uploaded again so it becomes the newest one the calendar feed reads.
     expect((await repo.meta()).dirtySince).not.toBeNull()
   })

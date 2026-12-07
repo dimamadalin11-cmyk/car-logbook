@@ -23,4 +23,4 @@ Check 1 (reboot and update) comes after these and needs a small release (v0.1.1)
 
 ## Resuming
 
-Work is on branch `build` (not pushed since v0.1.0). Tasks 1 and 3-9 of the plan are done. Next: Task 10.
+Work is on branch `build` (not pushed since v0.1.0). Tasks 1-11 and Task 12 steps 1-4 are done. Next: owner confirms the v1.0.0 release (Task 12 step 5), then `docs/iphone-checklist.md`.

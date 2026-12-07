@@ -19,6 +19,14 @@ export function createRepo(name: string) {
     })
   }
 
+  const readDataset = async (): Promise<Dataset> => ({
+    cars: await db.cars.toArray(),
+    entries: await db.entries.toArray(),
+    reminders: await db.reminders.toArray(),
+    readings: await db.readings.toArray(),
+    prefs: await prefs(),
+  })
+
   /** Runs a data change and records it, in one transaction. */
   function change(work: () => Promise<unknown>): Promise<void> {
     return db.transaction('rw', tables, async () => {
@@ -63,17 +71,14 @@ export function createRepo(name: string) {
     saveReminder: (reminder: Reminder) => change(() => db.reminders.put(reminder)),
     deleteReminder: (id: string) => change(() => db.reminders.delete(id)),
     savePrefs: (patch: Partial<Prefs>) => change(async () => db.kv.put({ key: 'prefs', value: { ...(await prefs()), ...patch } })),
-    exportDataset: (): Promise<Dataset> =>
-      db.transaction('r', tables, async () => ({
-        cars: await db.cars.toArray(),
-        entries: await db.entries.toArray(),
-        reminders: await db.reminders.toArray(),
-        readings: await db.readings.toArray(),
-        prefs: await prefs(),
-      })),
+    exportDataset: (): Promise<Dataset> => db.transaction('r', tables, readDataset),
+    /** The data together with the bookkeeping that belongs to exactly that data. */
+    snapshot: (): Promise<{ meta: Meta; data: Dataset }> =>
+      db.transaction('r', tables, async () => ({ meta: await meta(), data: await readDataset() })),
     replaceAll: (data: Dataset, patch: Partial<Meta> = {}) =>
       change(async () => {
-        await db.kv.put({ key: 'meta', value: { ...(await meta()), ...patch } })
+        // Replaced data starts its own history on the lab, so pruning never removes copies of what was here before.
+        await db.kv.put({ key: 'meta', value: { ...(await meta()), ...patch, lineageId: crypto.randomUUID() } })
         await Promise.all([db.cars.clear(), db.entries.clear(), db.reminders.clear(), db.readings.clear()])
         await db.cars.bulkAdd(data.cars)
         await db.entries.bulkAdd(data.entries)
