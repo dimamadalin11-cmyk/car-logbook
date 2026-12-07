@@ -1,14 +1,14 @@
 # Platform checks (Task 2)
 
-Status: image v0.1.0 published and pullable without login (amd64, arm64). Owner checks pending.
+Status: image v0.1.0 published and pullable without login (amd64, arm64). Checks 2-5 pass; check 1 pending.
 
 | # | Check | Result | Notes |
 |---|-------|--------|-------|
 | 1 | Install survives reboot and update, data included | pending | marker file, reboot, update to 0.1.1 |
-| 2 | `tailscale serve --bg --https=8443 http://localhost:8484` reaches the app | pending | |
-| 3 | Calendar subscription to the Tailscale address, alerts kept | pending | pasted https address first, webcal link second |
-| 4 | One-off .ics from the home screen app | pending | server file and local file |
-| 5 | Browser data carries over to the home screen app | pending | |
+| 2 | `tailscale serve --bg --https=8443 http://localhost:8484` reaches the app | pass | owner, 2026-12-07 |
+| 3 | Calendar subscription to the Tailscale address, alerts kept | pass | owner, 2026-12-07: event shows with alerts; both the pasted https address and the webcal link work |
+| 4 | One-off .ics from the home screen app | pass | owner, 2026-12-07: server file and local file both work, so Task 10 builds the file on the phone |
+| 5 | Browser data carries over to the home screen app | pass | owner, 2026-12-07: test text was there |
 
 ## How to run the checks (paused 2026-12-04)
 
@@ -23,4 +23,4 @@ Check 1 (reboot and update) comes after these and needs a small release (v0.1.1)
 
 ## Resuming
 
-Work is on branch `build` (not pushed since v0.1.0). Tasks 1 and 3-9 of the plan are done. Next: record the results above, then Task 10.
+Work is on branch `build` (not pushed since v0.1.0). Tasks 1 and 3-9 of the plan are done. Next: Task 10.
