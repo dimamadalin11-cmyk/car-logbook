@@ -58,8 +58,11 @@ export function createRepo(name: string) {
       change(async () => {
         await db.entries.put(entry)
         await db.readings.where('entryId').equals(entry.id).delete()
-        if (entry.odometerKm !== null) {
-          await db.readings.put({ id: `entry-${entry.id}`, carId: entry.carId, date: entry.date, km: entry.odometerKm, entryId: entry.id })
+        const km = entry.odometerKm
+        if (km !== null) {
+          // A higher figure typed by hand that day was a typo; left in place it would outrank this one.
+          await db.readings.where('carId').equals(entry.carId).filter((r) => r.date === entry.date && r.entryId === null && r.km > km).delete()
+          await db.readings.put({ id: `entry-${entry.id}`, carId: entry.carId, date: entry.date, km, entryId: entry.id })
         }
       }),
     deleteEntry: (id: string) =>

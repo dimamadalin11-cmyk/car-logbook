@@ -36,6 +36,16 @@ describe('entries and readings', () => {
     expect((await repo.exportDataset()).readings.map((r) => r.id).sort()).toEqual(['entry-e1', 'fix', 'old', 'other-car'])
   })
 
+  test('an entry corrects a higher reading typed the same day, and no other', async () => {
+    const typed = (id: string, km: number, date = '2026-11-01', carId = 'c1') => repo.saveReading({ id, carId, date, km, entryId: null })
+    await typed('typo', 150000)
+    await typed('lower', 900)
+    await typed('other-day', 150000, '2026-11-02')
+    await typed('other-car', 150000, '2026-11-01', 'c2')
+    await repo.saveEntry(entry())
+    expect((await repo.exportDataset()).readings.map((r) => r.id).sort()).toEqual(['entry-e1', 'lower', 'other-car', 'other-day'])
+  })
+
   test('deleting a car removes everything that belongs to it', async () => {
     await repo.saveCar(car)
     await repo.saveCar({ ...car, id: 'c2' })
