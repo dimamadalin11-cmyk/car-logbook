@@ -8,7 +8,7 @@ import { downloadReminder } from '../calendarFile.ts'
 import { repo, type Meta } from '../db/repo.ts'
 import { formatDate, formatKm, parseKm, today } from '../format.ts'
 import { Icon } from '../Icon.tsx'
-import { reminderProgress } from '../progress.ts'
+import { reminderProgress, type Progress } from '../progress.ts'
 import { Field } from './Field.tsx'
 import { Gauge } from './Gauge.tsx'
 
@@ -45,12 +45,11 @@ function OdometerPrompt({ carId, readings }: { carId: string; readings: Reading[
   )
 }
 
-function Bar({ reminder, readings }: { reminder: Reminder; readings: Reading[] }) {
-  const progress = reminderProgress(reminder, readings, today())
+function Bar({ reminder, progress }: { reminder: Reminder; progress: Progress | null }) {
   if (!progress) return null
   const percent = Math.round(progress.share * 100)
   return (
-    <div className={`bar ${progress.tone}`} role="progressbar" aria-label={`${reminder.title} used up`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
+    <div className={`bar ${progress.tone}`} role="progressbar" aria-label={reminder.rule.kind === 'fixed' ? `${reminder.title}, time until due` : `${reminder.title} used up`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
       <i style={{ width: `${percent}%` }} />
     </div>
   )
@@ -84,7 +83,7 @@ export function DueNext({ data, meta }: { data: Dataset; meta: Meta }) {
   const items = data.reminders
     .map((reminder) => {
       const readings = data.readings.filter((r) => r.carId === reminder.carId)
-      return { reminder, readings, due: computeDue(reminder, readings, today()) }
+      return { reminder, readings, due: computeDue(reminder, readings, today()), progress: reminderProgress(reminder, readings, today()) }
     })
     .sort((a, b) => RANK[a.due.status] - RANK[b.due.status] || (a.due.dueDate ?? '').localeCompare(b.due.dueDate ?? ''))
 
@@ -95,7 +94,7 @@ export function DueNext({ data, meta }: { data: Dataset; meta: Meta }) {
       <Gauge data={data} />
       {items.length === 0 && <p>Nothing to show yet. Add a reminder under Reminders.</p>}
       <ul className="list" aria-label="Due next">
-        {items.map(({ reminder, readings, due }) => (
+        {items.map(({ reminder, readings, due, progress }) => (
           <li key={reminder.id} className={`entry due-${due.status}`}>
             <div className="title">
               <Icon name={reminder.matches ?? 'bell'} />
@@ -103,11 +102,11 @@ export function DueNext({ data, meta }: { data: Dataset; meta: Meta }) {
             </div>
             <p className="meta">{data.cars.find((c) => c.id === reminder.carId)?.name}</p>
             <p>
-              <strong>{LABEL[due.status]}</strong>
+              <strong>{due.status === 'upcoming' && progress?.tone === 'amber' ? 'Soon' : LABEL[due.status]}</strong>
               {due.dueDate && ` · ${formatDate(due.dueDate)}`}
               {due.estimated && ' (estimated)'}
             </p>
-            <Bar reminder={reminder} readings={readings} />
+            <Bar reminder={reminder} progress={progress} />
             {due.needsOdometer && <OdometerPrompt carId={reminder.carId} readings={readings} />}
             {data.prefs.calendarMode === 'oneoff' && <Calendar data={data} reminder={reminder} due={due} />}
           </li>

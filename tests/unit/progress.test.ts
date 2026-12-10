@@ -39,6 +39,16 @@ describe('reminderProgress', () => {
   test('a reading below the last service leaves the bar empty', () => {
     expect(reminderProgress(interval({}), [reading(500)], today)?.share).toBe(0)
   })
+
+  test('a reminder not yet due never reads 100%', () => {
+    expect(reminderProgress(interval({}), [reading(10999)], today)?.share).toBe(0.99)
+  })
+
+  test('a zero interval from a damaged backup is ignored', () => {
+    expect(reminderProgress(interval({ km: 0 }), [reading(500)], today)).toBeNull()
+    expect(reminderProgress(interval({ months: 0, km: null, lastDoneDate: '2026-04-01', lastDoneKm: null }), [], today)).toBeNull()
+    expect(kmGauge([interval({ km: 0 })], [reading(500)])).toBeNull()
+  })
 })
 
 describe('kmGauge', () => {
