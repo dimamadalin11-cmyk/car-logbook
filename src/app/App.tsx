@@ -13,6 +13,7 @@ import { Cars } from './screens/Cars.tsx'
 import { DueNext } from './screens/DueNext.tsx'
 import { EntryForm } from './screens/EntryForm.tsx'
 import { FirstRun } from './screens/FirstRun.tsx'
+import { NeedsHttps } from './screens/NeedsHttps.tsx'
 import { Reminders } from './screens/Reminders.tsx'
 import { matchingReminders, RestartOffer } from './screens/RestartOffer.tsx'
 import { RestoreOffer } from './screens/RestoreOffer.tsx'
@@ -24,6 +25,8 @@ type Tab = keyof typeof TABS
 const TAB_ICONS: Record<Tab, IconName> = { due: 'due', cars: 'car', add: 'add', reminders: 'bell', settings: 'gear' }
 
 export function App() {
+  // Checked first, so nobody adds an http address to the home screen.
+  if (!window.isSecureContext) return <NeedsHttps />
   return isInstalled() ? <Logbook /> : <FirstRun />
 }
 

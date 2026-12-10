@@ -143,3 +143,10 @@ test('a preset fills the name, type and repeat', async ({ page }) => {
     await expect(page.getByLabel('Repeats')).toHaveValue(kind!)
   }
 })
+
+test('over http the app asks for the https address instead of failing', async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(window, 'isSecureContext', { value: false }))
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Open the https address' })).toBeVisible()
+  await expect(page.getByRole('navigation')).toHaveCount(0)
+})
