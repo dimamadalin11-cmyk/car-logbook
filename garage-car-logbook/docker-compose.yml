@@ -9,7 +9,7 @@ services:
       PROXY_AUTH_ADD: "false"
 
   server:
-    image: ghcr.io/dimamadalin11-cmyk/car-logbook:1.1.0
+    image: ghcr.io/dimamadalin11-cmyk/car-logbook:1.2.0
     user: "1000:1000"
     init: true
     restart: on-failure
