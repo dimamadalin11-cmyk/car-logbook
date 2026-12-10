@@ -1,6 +1,6 @@
 # Version 1.2.0: quick updates
 
-Date: 2026-12-10. Status: **awaiting owner approval**. "(call)" marks a choice made by the assistant.
+Date: 2026-12-10. Status: **approved 2026-12-10**. "(call)" marks a choice made by the assistant.
 
 ## Intent
 
