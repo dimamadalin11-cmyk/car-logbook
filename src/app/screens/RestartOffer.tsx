@@ -40,6 +40,16 @@ export function RestartOffer({ data, entry, reminder, onDone }: { data: Dataset;
     }
   }
 
+  /** For a one-off: the history entry stays, the reminder goes. */
+  async function remove() {
+    try {
+      await repo.deleteReminder(reminder.id)
+      onDone(entry)
+    } catch {
+      setError('The reminder could not be removed. Try again.')
+    }
+  }
+
   return (
     <form onSubmit={submit} noValidate>
       <h1>{reminder.title}</h1>
@@ -50,6 +60,7 @@ export function RestartOffer({ data, entry, reminder, onDone }: { data: Dataset;
       <div className="actions">
         <button type="submit" className="primary">{rule.kind === 'fixed' ? 'Set next date' : 'Restart interval'}</button>
         <button type="button" onClick={() => onDone(entry)}>Not now</button>
+        {rule.kind === 'fixed' && <button type="button" className="danger" onClick={remove}>No next date, remove reminder</button>}
       </div>
     </form>
   )

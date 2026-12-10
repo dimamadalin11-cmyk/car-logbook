@@ -150,3 +150,18 @@ test('over http the app asks for the https address instead of failing', async ({
   await expect(page.getByRole('heading', { name: 'Open the https address' })).toBeVisible()
   await expect(page.getByRole('navigation')).toHaveCount(0)
 })
+
+test('Done with no next date removes the reminder and keeps the history', async ({ page }) => {
+  await addCar(page)
+  await addFixed(page, 'Wipers', '2026-04-01')
+  await addFixed(page, 'Insurance', '2026-05-01')
+  await tab(page, 'Due next')
+  await done(page, 'Wipers')
+  await page.getByRole('button', { name: 'Save entry' }).click()
+  await page.getByRole('button', { name: 'No next date, remove reminder' }).click()
+  await expect(item(page, 'Insurance')).toBeVisible()
+  await expect(item(page, 'Wipers')).toHaveCount(0)
+  await tab(page, 'Cars')
+  await page.getByRole('button', { name: /Blue car/ }).click()
+  await expect(page.getByRole('list', { name: 'Service history' })).toContainText('Wipers')
+})
