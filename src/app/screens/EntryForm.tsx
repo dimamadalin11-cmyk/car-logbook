@@ -1,15 +1,16 @@
 import { useState, type FormEvent } from 'react'
 import { conflictsWithHistory } from '../../shared/mileage.ts'
 import { parseCost } from '../../shared/money.ts'
-import type { Dataset, EntryType, ServiceEntry } from '../../shared/types.ts'
+import type { Dataset, EntryType, Reminder, ServiceEntry } from '../../shared/types.ts'
 import { repo } from '../db/repo.ts'
 import { ENTRY_TYPES, formatKm, parseKm, today } from '../format.ts'
 import { Field } from './Field.tsx'
 
-export function EntryForm({ data, entry, carId, onSaved }: { data: Dataset; entry: ServiceEntry | null; carId: string; onSaved: (e: ServiceEntry) => void }) {
+/** `from` is the reminder being marked done; it fills in a new entry. */
+export function EntryForm({ data, entry, carId, from, onSaved }: { data: Dataset; entry: ServiceEntry | null; carId: string; from?: Reminder; onSaved: (e: ServiceEntry) => void }) {
   const [form, setForm] = useState({
-    carId: entry?.carId ?? carId, date: entry?.date ?? today(), type: entry?.type ?? ('oil_change' as EntryType),
-    odometer: entry?.odometerKm?.toString() ?? '', description: entry?.description ?? '', parts: entry?.parts ?? '',
+    carId: entry?.carId ?? from?.carId ?? carId, date: entry?.date ?? today(), type: entry?.type ?? (from ? (from.matches ?? 'other') : ('oil_change' as EntryType)),
+    odometer: entry?.odometerKm?.toString() ?? '', description: entry?.description ?? from?.title ?? '', parts: entry?.parts ?? '',
     cost: entry?.costMinor == null ? '' : (entry.costMinor / 100).toFixed(2), workshop: entry?.workshop ?? '', note: entry?.note ?? '',
   })
   const [error, setError] = useState('')
@@ -23,6 +24,7 @@ export function EntryForm({ data, entry, carId, onSaved }: { data: Dataset; entr
     if (!form.date) return setError('Choose a date.')
     if (km === 'invalid') return setError('Enter the odometer as whole kilometres.')
     if (cost === 'invalid') return setError('Enter the cost as a number, for example 250,50.')
+    if (km === null && from?.carId === form.carId && from.rule.kind === 'interval' && from.rule.km) return setError('Enter the odometer, this reminder counts km.')
     const id = entry?.id ?? crypto.randomUUID()
     const others = data.readings.filter((r) => r.carId === form.carId && r.entryId !== id)
     if (km !== null && conflictsWithHistory(others, form.date, km) && !window.confirm(`${formatKm(km)} does not fit your other readings. Save it anyway?`)) return

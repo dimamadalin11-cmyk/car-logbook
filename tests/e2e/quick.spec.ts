@@ -66,3 +66,68 @@ test('the km can be updated under the gauge, and corrected the same day', async 
   }
   await expect(gauge).toContainText('15,100')
 })
+
+const done = (page: Page, title: string) => item(page, title).getByRole('button', { name: 'Done' }).click()
+
+test('Done logs the work and restarts the interval', async ({ page }) => {
+  await addCar(page)
+  await addInterval(page, 'Oil', { months: '12', km: '10000', date: '2025-04-01', lastKm: '1000', matches: 'oil_change' })
+  await tab(page, 'Due next')
+  await done(page, 'Oil')
+  await expect(page.getByLabel('Type')).toHaveValue('oil_change')
+  await expect(page.getByLabel('Date')).toHaveValue(TODAY)
+  await expect(page.getByLabel('Description')).toHaveValue('Oil')
+  await page.getByRole('button', { name: 'Save entry' }).click()
+  await expect(page.getByRole('alert')).toContainText('counts km')
+  await page.getByLabel('Odometer (km)').fill('9000')
+  await page.getByRole('button', { name: 'Save entry' }).click()
+  await expect(item(page, 'Oil')).toContainText('15 Mar 2027')
+})
+
+test('Done on a fixed date asks for the next one', async ({ page }) => {
+  await addCar(page)
+  await addFixed(page, 'Insurance', '2026-04-01')
+  await tab(page, 'Due next')
+  await done(page, 'Insurance')
+  await expect(page.getByLabel('Type')).toHaveValue('other')
+  await page.getByRole('button', { name: 'Save entry' }).click()
+  await page.getByLabel('Next due date').fill('2027-04-01')
+  await page.getByRole('button', { name: 'Set next date' }).click()
+  await expect(item(page, 'Insurance')).toContainText('1 Apr 2027')
+})
+
+test('leaving the Done form changes nothing', async ({ page }) => {
+  await addCar(page)
+  await addInterval(page, 'Oil', { months: '12', date: '2025-04-01' })
+  await tab(page, 'Due next')
+  await done(page, 'Oil')
+  await tab(page, 'Add')
+  await expect(page.getByLabel('Description')).toHaveValue('')
+  await tab(page, 'Due next')
+  await expect(item(page, 'Oil')).toContainText('1 Apr 2026')
+})
+
+test('Done with an older date does not move the reminder back', async ({ page }) => {
+  await addCar(page)
+  await addInterval(page, 'Oil', { months: '12', date: '2025-04-01' })
+  await tab(page, 'Due next')
+  await done(page, 'Oil')
+  await page.getByLabel('Date').fill('2024-01-01')
+  await page.getByRole('button', { name: 'Save entry' }).click()
+  await expect(item(page, 'Oil')).toContainText('1 Apr 2026')
+})
+
+test('Done moved to another car leaves the reminder alone', async ({ page }) => {
+  await addCar(page)
+  await addInterval(page, 'Oil', { months: '12', date: '2025-04-01' })
+  await tab(page, 'Cars')
+  await page.getByRole('button', { name: 'Add car' }).click()
+  await page.getByLabel('Name').fill('Red car')
+  await page.getByRole('button', { name: 'Save car' }).click()
+  await tab(page, 'Due next')
+  await done(page, 'Oil')
+  await page.getByLabel('Car').selectOption({ label: 'Red car' })
+  await page.getByRole('button', { name: 'Save entry' }).click()
+  await tab(page, 'Due next')
+  await expect(item(page, 'Oil')).toContainText('1 Apr 2026')
+})

@@ -47,7 +47,7 @@ function Calendar({ data, reminder, due }: { data: Dataset; reminder: Reminder; 
   )
 }
 
-export function DueNext({ data, meta }: { data: Dataset; meta: Meta }) {
+export function DueNext({ data, meta, onDone }: { data: Dataset; meta: Meta; onDone: (reminder: Reminder) => void }) {
   const stale = !isEmptyDataset(data) && meta.dirtySince !== null && diffDays(meta.dirtySince.slice(0, 10), today()) > 14
   const items = data.reminders
     .map((reminder) => {
@@ -76,6 +76,7 @@ export function DueNext({ data, meta }: { data: Dataset; meta: Meta }) {
               {due.estimated && ' (estimated)'}
             </p>
             <Bar reminder={reminder} progress={progress} />
+            <div className="actions"><button className="primary" onClick={() => onDone(reminder)}>Done</button></div>
             {due.needsOdometer && (
               <>
                 <p>To estimate the km date, add an odometer reading. It takes two readings at least 14 days apart.</p>

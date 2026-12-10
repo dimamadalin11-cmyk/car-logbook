@@ -2,9 +2,11 @@ import { useEffect, useState } from 'react'
 import { isInstalled } from './installed.ts'
 import type { BackupInfo } from '../shared/backup.ts'
 import { isEmptyDataset } from '../shared/backup.ts'
-import type { ServiceEntry } from '../shared/types.ts'
+import { restartInterval } from '../shared/due.ts'
+import type { Reminder, ServiceEntry } from '../shared/types.ts'
 import { listBackups } from './backup/client.ts'
 import { useAutoBackup } from './backup/useAutoBackup.ts'
+import { repo } from './db/repo.ts'
 import { Icon, type IconName } from './Icon.tsx'
 import { CarHistory } from './screens/CarHistory.tsx'
 import { Cars } from './screens/Cars.tsx'
@@ -34,6 +36,8 @@ function Logbook() {
   const [carId, setCarId] = useState<string | null>(null)
   const [entryId, setEntryId] = useState<string | null>(null)
   const [addingCar, setAddingCar] = useState(false)
+  // The reminder being marked done on the new entry form.
+  const [doingId, setDoingId] = useState<string | null>(null)
   // Reminders still to be offered after saving an entry.
   const [offer, setOffer] = useState<{ entry: ServiceEntry; ids: string[] } | null>(null)
 
@@ -50,6 +54,7 @@ function Logbook() {
     setEntryId(null)
     setAddingCar(false)
     setOffer(null)
+    setDoingId(null)
     if (next === 'cars') setCarId(null)
     window.scrollTo(0, 0)
   }
@@ -66,7 +71,7 @@ function Logbook() {
     }
     if (tab === 'cars') {
       return car ? (
-        <CarHistory key={car.id} data={data} car={car} onBack={() => setCarId(null)} onEdit={(id) => { setEntryId(id); setTab('add') }} />
+        <CarHistory key={car.id} data={data} car={car} onBack={() => setCarId(null)} onEdit={(id) => { setEntryId(id); setDoingId(null); setTab('add') }} />
       ) : (
         <Cars data={data} adding={addingCar} onAdding={setAddingCar} onOpen={setCarId} />
       )
@@ -83,15 +88,25 @@ function Logbook() {
         )
       }
       const entry = data.entries.find((e) => e.id === entryId) ?? null
-      return <EntryForm key={entry?.id ?? 'new'} data={data} entry={entry} carId={first.id} onSaved={(saved) => {
+      const from = entry ? undefined : data.reminders.find((r) => r.id === doingId)
+      return <EntryForm key={entry?.id ?? from?.id ?? 'new'} data={data} entry={entry} carId={first.id} from={from} onSaved={async (saved) => {
+        // Moving the entry to another car makes it an ordinary entry.
+        const done: Reminder | undefined = from?.carId === saved.carId ? from : undefined
+        // Only a newly logged entry offers to move reminders on; editing one does not.
+        const ids = entry ? [] : matchingReminders(data, saved).map((r) => r.id).filter((id) => id !== done?.id)
+        if (done?.rule.kind === 'fixed') ids.unshift(done.id)
+        else if (done && saved.date >= done.rule.lastDoneDate) {
+          // If this fails, the offer screen lets the owner try again.
+          await repo.saveReminder(restartInterval(done, saved)).catch(() => ids.unshift(done.id))
+        }
         setCarId(saved.carId)
         setEntryId(null)
-        setTab('cars')
-        // Only a newly logged entry offers to move reminders on; editing one does not.
-        if (!entry) setOffer({ entry: saved, ids: matchingReminders(data, saved).map((r) => r.id) })
+        setDoingId(null)
+        setTab(done ? 'due' : 'cars')
+        setOffer({ entry: saved, ids })
       }} />
     }
-    if (tab === 'due') return <DueNext data={data} meta={meta} />
+    if (tab === 'due') return <DueNext data={data} meta={meta} onDone={(r) => { setDoingId(r.id); setEntryId(null); setTab('add'); window.scrollTo(0, 0) }} />
     if (tab === 'reminders') return <Reminders data={data} onAddCar={() => { go('cars'); setAddingCar(true) }} />
     return <Settings data={data} meta={meta} />
   }
