@@ -5,6 +5,7 @@ tagline: Car service log with calendar reminders
 category: automation
 version: "1.2.1"
 port: 8484
+icon: https://raw.githubusercontent.com/dimamadalin11-cmyk/car-logbook/main/public/icon-512.png
 description: >-
   A car service logbook for the phone, with backups and a calendar feed served from your Umbrel.
 
