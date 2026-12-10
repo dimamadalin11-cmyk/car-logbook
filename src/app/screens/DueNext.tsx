@@ -1,49 +1,18 @@
-import { useState, type FormEvent } from 'react'
+import { useState } from 'react'
 import { isEmptyDataset } from '../../shared/backup.ts'
 import { diffDays } from '../../shared/dates.ts'
 import { computeDue } from '../../shared/due.ts'
-import { conflictsWithHistory, latestReading } from '../../shared/mileage.ts'
 import type { Dataset, DueResult, Reading, Reminder } from '../../shared/types.ts'
 import { downloadReminder } from '../calendarFile.ts'
 import { repo, type Meta } from '../db/repo.ts'
-import { formatDate, formatKm, parseKm, today } from '../format.ts'
+import { formatDate, today } from '../format.ts'
 import { Icon } from '../Icon.tsx'
 import { reminderProgress, type Progress } from '../progress.ts'
-import { Field } from './Field.tsx'
 import { Gauge } from './Gauge.tsx'
+import { OdometerForm } from './OdometerForm.tsx'
 
 const RANK: Record<DueResult['status'], number> = { overdue: 0, due_now: 1, upcoming: 2, unknown: 3 }
 const LABEL: Record<DueResult['status'], string> = { overdue: 'Overdue', due_now: 'Due now', upcoming: 'Upcoming', unknown: 'No date yet' }
-
-function OdometerPrompt({ carId, readings }: { carId: string; readings: Reading[] }) {
-  const [text, setText] = useState('')
-  const [error, setError] = useState('')
-  const last = latestReading(readings)
-
-  async function submit(event: FormEvent) {
-    event.preventDefault()
-    const km = parseKm(text)
-    if (km === null || km === 'invalid') return setError('Enter the odometer as whole kilometres.')
-    if (conflictsWithHistory(readings, today(), km) && !window.confirm(`${formatKm(km)} does not fit your earlier readings. Save it anyway?`)) return
-    try {
-      await repo.saveReading({ id: crypto.randomUUID(), carId, date: today(), km, entryId: null })
-      setText('')
-      setError('')
-    } catch {
-      setError('The reading could not be saved. Try again.')
-    }
-  }
-
-  return (
-    <form onSubmit={submit} noValidate>
-      <p>To estimate the km date, add an odometer reading. It takes two readings at least 14 days apart.</p>
-      {last && <p className="meta">Last reading {formatKm(last.km)} on {formatDate(last.date)}</p>}
-      <Field label="Odometer now (km)"><input value={text} onChange={(e) => setText(e.target.value)} inputMode="numeric" /></Field>
-      {error && <p role="alert" className="error">{error}</p>}
-      <button type="submit">Save reading</button>
-    </form>
-  )
-}
 
 function Bar({ reminder, progress }: { reminder: Reminder; progress: Progress | null }) {
   if (!progress) return null
@@ -107,7 +76,12 @@ export function DueNext({ data, meta }: { data: Dataset; meta: Meta }) {
               {due.estimated && ' (estimated)'}
             </p>
             <Bar reminder={reminder} progress={progress} />
-            {due.needsOdometer && <OdometerPrompt carId={reminder.carId} readings={readings} />}
+            {due.needsOdometer && (
+              <>
+                <p>To estimate the km date, add an odometer reading. It takes two readings at least 14 days apart.</p>
+                <OdometerForm carId={reminder.carId} readings={readings} />
+              </>
+            )}
             {data.prefs.calendarMode === 'oneoff' && <Calendar data={data} reminder={reminder} due={due} />}
           </li>
         ))}

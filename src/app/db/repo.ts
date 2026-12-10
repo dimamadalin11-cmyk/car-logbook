@@ -68,6 +68,12 @@ export function createRepo(name: string) {
         await db.readings.where('entryId').equals(id).delete()
       }),
     saveReading: (reading: Reading) => change(() => db.readings.put(reading)),
+    /** A reading typed by hand replaces earlier ones typed that day, so a typo can be corrected downwards. */
+    saveTodayReading: (reading: Reading) =>
+      change(async () => {
+        await db.readings.where('carId').equals(reading.carId).filter((r) => r.date === reading.date && r.entryId === null).delete()
+        await db.readings.put(reading)
+      }),
     saveReminder: (reminder: Reminder) => change(() => db.reminders.put(reminder)),
     deleteReminder: (id: string) => change(() => db.reminders.delete(id)),
     savePrefs: (patch: Partial<Prefs>) => change(async () => db.kv.put({ key: 'prefs', value: { ...(await prefs()), ...patch } })),

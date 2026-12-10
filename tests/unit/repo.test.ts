@@ -27,6 +27,15 @@ describe('entries and readings', () => {
     expect([d.entries, d.readings]).toEqual([[], []])
   })
 
+  test("a typed reading replaces today's typed ones only", async () => {
+    await repo.saveEntry(entry())
+    await repo.saveReading({ id: 'old', carId: 'c1', date: '2026-10-01', km: 900, entryId: null })
+    await repo.saveReading({ id: 'typo', carId: 'c1', date: '2026-11-01', km: 150000, entryId: null })
+    await repo.saveReading({ id: 'other-car', carId: 'c2', date: '2026-11-01', km: 5, entryId: null })
+    await repo.saveTodayReading({ id: 'fix', carId: 'c1', date: '2026-11-01', km: 1500, entryId: null })
+    expect((await repo.exportDataset()).readings.map((r) => r.id).sort()).toEqual(['entry-e1', 'fix', 'old', 'other-car'])
+  })
+
   test('deleting a car removes everything that belongs to it', async () => {
     await repo.saveCar(car)
     await repo.saveCar({ ...car, id: 'c2' })

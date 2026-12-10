@@ -4,6 +4,7 @@ import { latestReading } from '../../shared/mileage.ts'
 import type { Dataset } from '../../shared/types.ts'
 import { formatKm, today } from '../format.ts'
 import { kmGauge, reminderProgress } from '../progress.ts'
+import { OdometerForm } from './OdometerForm.tsx'
 
 const ARC = 'M16 100a84 84 0 0 1 168 0'
 const STROKE = { red: 'var(--danger)', amber: 'var(--amber)', teal: 'var(--accent)' }
@@ -11,6 +12,7 @@ const STROKE = { red: 'var(--danger)', amber: 'var(--amber)', teal: 'var(--accen
 /** One car's odometer, with an arc for its nearest km-based service. */
 export function Gauge({ data }: { data: Dataset }) {
   const [picked, setPicked] = useState<string | null>(null)
+  const [updating, setUpdating] = useState(false)
   const car = data.cars.find((c) => c.id === picked) ?? data.cars[0]
   if (!car) return null
   const readings = data.readings.filter((r) => r.carId === car.id)
@@ -26,7 +28,7 @@ export function Gauge({ data }: { data: Dataset }) {
     <section className="gauge" aria-label="Odometer">
       {data.cars.length > 1 && (
         <div className="cars">
-          {data.cars.map((c) => <button key={c.id} aria-pressed={c.id === car.id} onClick={() => setPicked(c.id)}>{c.name}</button>)}
+          {data.cars.map((c) => <button key={c.id} aria-pressed={c.id === car.id} onClick={() => { setPicked(c.id); setUpdating(false) }}>{c.name}</button>)}
         </div>
       )}
       <div className="dial">
@@ -40,6 +42,8 @@ export function Gauge({ data }: { data: Dataset }) {
       </div>
       <p className="meta">{car.name}</p>
       {service && <p>{service.reminder.title}: {status === 'overdue' ? 'overdue' : late ? 'due now' : `${formatKm(service.kmLeft)} left`}</p>}
+      <div className="actions"><button aria-expanded={updating} onClick={() => setUpdating(!updating)}>Update km</button></div>
+      {updating && <OdometerForm key={car.id} carId={car.id} readings={readings} onSaved={() => setUpdating(false)} />}
     </section>
   )
 }

@@ -57,3 +57,5 @@ button.link { border: 0; background: none; padding-left: 0; color: var(--accent)
 .dial svg { display: block; width: 100%; }
 .dial p { position: absolute; inset: auto 0 0 0; display: flex; flex-direction: column; line-height: 1.2; color: var(--muted); }
 .dial strong { color: var(--text); font-size: 2rem; }
+.gauge .actions { justify-content: center; }
+.gauge form { text-align: left; }

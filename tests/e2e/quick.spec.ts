@@ -53,3 +53,16 @@ test('an amber reminder says Soon, and a fixed date bar is named for time', asyn
   await expect(item(page, 'Inspection').locator('strong')).toHaveText('Upcoming')
   await expect(item(page, 'Insurance').getByRole('progressbar', { name: 'Insurance, time until due' })).toBeVisible()
 })
+
+test('the km can be updated under the gauge, and corrected the same day', async ({ page }) => {
+  await addCar(page, '15000')
+  await tab(page, 'Due next')
+  const gauge = page.getByRole('region', { name: 'Odometer' })
+  for (const km of ['150000', '15100']) {
+    await gauge.getByRole('button', { name: 'Update km' }).click()
+    await gauge.getByLabel('Odometer now (km)').fill(km)
+    await gauge.getByRole('button', { name: 'Save reading' }).click()
+    await expect(gauge.getByLabel('Odometer now (km)')).toHaveCount(0)
+  }
+  await expect(gauge).toContainText('15,100')
+})
