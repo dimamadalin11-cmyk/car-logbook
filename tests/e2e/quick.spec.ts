@@ -131,3 +131,15 @@ test('Done moved to another car leaves the reminder alone', async ({ page }) => 
   await tab(page, 'Due next')
   await expect(item(page, 'Oil')).toContainText('1 Apr 2026')
 })
+
+test('a preset fills the name, type and repeat', async ({ page }) => {
+  await addCar(page)
+  await tab(page, 'Reminders')
+  await page.getByRole('button', { name: 'Add reminder' }).click()
+  for (const [name, type, kind] of [['Oil change', 'oil_change', 'interval'], ['Insurance', 'insurance', 'fixed'], ['Inspection', 'inspection', 'fixed']]) {
+    await page.getByRole('button', { name, exact: true }).click()
+    await expect(page.getByLabel('Title')).toHaveValue(name!)
+    await expect(page.getByLabel('Matching entry type')).toHaveValue(type!)
+    await expect(page.getByLabel('Repeats')).toHaveValue(kind!)
+  }
+})

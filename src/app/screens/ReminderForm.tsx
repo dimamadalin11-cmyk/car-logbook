@@ -4,6 +4,12 @@ import { repo } from '../db/repo.ts'
 import { ENTRY_TYPES, parseKm, today } from '../format.ts'
 import { Field } from './Field.tsx'
 
+const PRESETS = [
+  { title: 'Oil change', matches: 'oil_change', kind: 'interval' },
+  { title: 'Insurance', matches: 'insurance', kind: 'fixed' },
+  { title: 'Inspection', matches: 'inspection', kind: 'fixed' },
+] as const
+
 export function ReminderForm({ data, reminder, onDone }: { data: Dataset; reminder: Reminder | null; onDone: () => void }) {
   const rule = reminder?.rule
   const interval = rule?.kind === 'interval' ? rule : null
@@ -50,6 +56,11 @@ export function ReminderForm({ data, reminder, onDone }: { data: Dataset; remind
   return (
     <form onSubmit={submit} noValidate>
       <h1>{reminder ? 'Edit reminder' : 'New reminder'}</h1>
+      {!reminder && (
+        <div className="actions">
+          {PRESETS.map((p) => <button key={p.title} type="button" onClick={() => setForm({ ...form, ...p })}>{p.title}</button>)}
+        </div>
+      )}
       <Field label="Car">
         <select value={form.carId} onChange={set('carId')}>{data.cars.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
       </Field>
