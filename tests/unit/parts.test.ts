@@ -2,6 +2,7 @@ import 'fake-indexeddb/auto'
 import Dexie from 'dexie'
 import { expect, test } from 'vitest'
 import { openDb } from '../../src/app/db/db.ts'
+import { createRepo } from '../../src/app/db/repo.ts'
 import { parseBackup } from '../../src/shared/backup.ts'
 import { findParts, partsFromText } from '../../src/shared/parts.ts'
 import { backup } from './fixtures.ts'
@@ -45,4 +46,17 @@ test('search ignores spacing, punctuation and capitals, newest first', () => {
   ]
   expect(findParts(data, '06j115403q').map((m) => m.entry.id)).toEqual(['e2', 'e1'])
   expect(findParts(data, ' - ')).toEqual([])
+})
+
+// An app from 1.2.1 left open during the update can still save a line of text afterwards.
+test('text saved after the upgrade is still read as rows', async () => {
+  const repo = createRepo('late-write')
+  await repo.db.entries.add({ ...backup().data.entries[0]!, parts: 'Late filter' as never })
+  expect((await repo.exportDataset()).entries[0]!.parts).toEqual([{ name: 'Late filter', oe: '' }])
+})
+
+test('search finds Romanian names typed without diacritics', () => {
+  const { data } = backup()
+  data.entries[0]!.parts = [{ name: 'Plăcuțe frână față', oe: '' }]
+  expect(findParts(data, 'placute frana')).toHaveLength(1)
 })

@@ -8,7 +8,8 @@ export function partsFromText(value: string | Part[]): Part[] {
 
 export interface PartMatch { car: Car; entry: ServiceEntry; part: Part }
 
-const loose = (text: string) => text.toLowerCase().replace(/[\s\-./]/g, '')
+// Splitting off the accents lets "placute" find "plăcuțe".
+const loose = (text: string) => text.normalize('NFD').replace(/\p{M}|[\s\-./]/gu, '').toLowerCase()
 
 /** Parts whose OE number or name contains the query, newest entry first. */
 export function findParts(data: Dataset, query: string): PartMatch[] {

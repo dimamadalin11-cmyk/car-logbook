@@ -1,3 +1,4 @@
+import { partsFromText } from '../../shared/parts.ts'
 import type { Car, Dataset, Prefs, Reading, Reminder, ServiceEntry } from '../../shared/types.ts'
 import { openDb, type Meta } from './db.ts'
 
@@ -21,7 +22,8 @@ export function createRepo(name: string) {
 
   const readDataset = async (): Promise<Dataset> => ({
     cars: await db.cars.toArray(),
-    entries: await db.entries.toArray(),
+    // An old app still open during the update can have saved text after the upgrade ran.
+    entries: (await db.entries.toArray()).map((e) => ({ ...e, parts: partsFromText(e.parts) })),
     reminders: await db.reminders.toArray(),
     readings: await db.readings.toArray(),
     prefs: await prefs(),
