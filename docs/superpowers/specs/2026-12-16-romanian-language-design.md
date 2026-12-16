@@ -1,6 +1,6 @@
 # Romanian as a language choice
 
-Date: 2026-12-16. Status: **awaiting approval**. "(call)" marks a choice made by the assistant.
+Date: 2026-12-16. Status: **approved and built on `build`, not released**. "(call)" marks a choice made by the assistant.
 
 ## Intent
 
