@@ -1,0 +1,48 @@
+import 'fake-indexeddb/auto'
+import Dexie from 'dexie'
+import { expect, test } from 'vitest'
+import { openDb } from '../../src/app/db/db.ts'
+import { parseBackup } from '../../src/shared/backup.ts'
+import { findParts, partsFromText } from '../../src/shared/parts.ts'
+import { backup } from './fixtures.ts'
+
+const withParts = (parts: unknown) => {
+  const file = structuredClone(backup()) as any
+  file.data.entries[0].parts = parts
+  return parseBackup(file)
+}
+
+test('typed text becomes one named row', () => {
+  expect(partsFromText('Filter')).toEqual([{ name: 'Filter', oe: '' }])
+  expect(partsFromText('  ')).toEqual([])
+  expect(partsFromText([{ name: 'a', oe: 'b' }])).toEqual([{ name: 'a', oe: 'b' }])
+})
+
+test('an old backup loads with rows', () => {
+  const parsed = withParts('Filter')
+  expect(parsed.ok && parsed.backup.data.entries[0]!.parts).toEqual([{ name: 'Filter', oe: '' }])
+})
+
+test('malformed rows are refused', () => {
+  expect(withParts([{ name: 1, oe: '' }]).ok).toBe(false)
+  expect(withParts(7).ok).toBe(false)
+})
+
+test('a phone database from 1.2.1 keeps its part text', async () => {
+  const old = new Dexie('upgrade')
+  old.version(1).stores({ cars: 'id', entries: 'id, carId', reminders: 'id, carId', readings: 'id, carId, entryId', kv: 'key' })
+  await old.table('entries').add({ ...backup().data.entries[0], parts: 'Filter' })
+  old.close()
+  expect((await openDb('upgrade').entries.toArray())[0]!.parts).toEqual([{ name: 'Filter', oe: '' }])
+})
+
+test('search ignores spacing, punctuation and capitals, newest first', () => {
+  const { data } = backup()
+  const first = data.entries[0]!
+  data.entries = [
+    { ...first, parts: [{ name: 'Oil filter', oe: '06J 115 403 Q' }] },
+    { ...first, id: 'e2', date: '2026-11-20', parts: [{ name: '06J-115.403/q spare', oe: '' }, { name: 'Belt', oe: 'X1' }] },
+  ]
+  expect(findParts(data, '06j115403q').map((m) => m.entry.id)).toEqual(['e2', 'e1'])
+  expect(findParts(data, ' - ')).toEqual([])
+})

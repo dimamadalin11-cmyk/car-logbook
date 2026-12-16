@@ -6,9 +6,10 @@ export type EntryType = 'oil_change' | 'part_change' | 'repair' | 'inspection' |
 
 export interface Car { id: string; name: string; plate: string; make: string; model: string; year: number | null }
 export interface Reading { id: string; carId: string; date: ISODate; km: number; entryId: string | null }
+export interface Part { name: string; oe: string }
 export interface ServiceEntry {
   id: string; carId: string; date: ISODate; odometerKm: number | null; type: EntryType
-  description: string; parts: string; costMinor: number | null; workshop: string; note: string
+  description: string; parts: Part[]; costMinor: number | null; workshop: string; note: string
 }
 export type Rule =
   | { kind: 'fixed'; dueDate: ISODate }

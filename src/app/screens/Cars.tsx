@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from 'react'
+import { findParts } from '../../shared/parts.ts'
 import { conflictsWithHistory, latestReading } from '../../shared/mileage.ts'
 import type { Car, Dataset } from '../../shared/types.ts'
 import { repo } from '../db/repo.ts'
 import { Icon } from '../Icon.tsx'
-import { formatKm, parseKm, today } from '../format.ts'
+import { formatDate, formatKm, parseKm, today } from '../format.ts'
 import { t } from '../i18n.ts'
 import { Field } from './Field.tsx'
 
@@ -57,11 +58,31 @@ export function CarForm({ data, car, onDone }: { data: Dataset; car: Car | null;
 }
 
 export function Cars({ data, adding, onAdding, onOpen }: { data: Dataset; adding: boolean; onAdding: (v: boolean) => void; onOpen: (carId: string) => void }) {
+  const [query, setQuery] = useState('')
+  const matches = findParts(data, query)
   if (adding) return <CarForm data={data} car={null} onDone={() => onAdding(false)} />
   return (
     <>
       <h1>{t.cars.title}</h1>
       {data.cars.length === 0 && <p>{t.cars.empty}</p>}
+      {data.entries.some((e) => e.parts.length > 0) && <Field label={t.cars.search}><input type="search" value={query} onChange={(e) => setQuery(e.target.value)} autoCorrect="off" /></Field>}
+      {query.trim() ? (
+        <>
+          {matches.length === 0 && <p>{t.cars.noMatch}</p>}
+          <ul className="list" aria-label={t.cars.matches}>
+            {matches.map(({ car, entry, part }, i) => (
+              <li key={i}>
+                <button className="row" onClick={() => onOpen(car.id)}>
+                  <span>
+                    <strong>{[part.name, part.oe && `OE ${part.oe}`].filter(Boolean).join(' · ')}</strong>
+                    <small>{[car.name, formatDate(entry.date), entry.odometerKm !== null && formatKm(entry.odometerKm)].filter(Boolean).join(' · ')}</small>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : (
       <ul className="list">
         {data.cars.map((car) => {
           const km = currentKm(data, car.id)
@@ -75,6 +96,7 @@ export function Cars({ data, adding, onAdding, onOpen }: { data: Dataset; adding
           )
         })}
       </ul>
+      )}
       <button className="primary" onClick={() => onAdding(true)}>{t.app.addCar}</button>
     </>
   )

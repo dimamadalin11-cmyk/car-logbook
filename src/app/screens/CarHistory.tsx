@@ -44,8 +44,9 @@ export function CarHistory({ data, car, onEdit, onBack }: { data: Dataset; car: 
             <p className="title"><Icon name={e.type} /><strong>{t.entryTypes[e.type]}</strong> <span className="meta">{formatDate(e.date)}</span></p>
             {e.description && <p>{e.description}</p>}
             <p className="meta">
-              {[e.odometerKm !== null && formatKm(e.odometerKm), e.costMinor !== null && formatMoney(e.costMinor, currency), e.parts, e.workshop].filter(Boolean).join(' · ')}
+              {[e.odometerKm !== null && formatKm(e.odometerKm), e.costMinor !== null && formatMoney(e.costMinor, currency), e.workshop].filter(Boolean).join(' · ')}
             </p>
+            {e.parts.map((p, i) => <p key={i} className="meta">{[p.name, p.oe && `OE ${p.oe}`].filter(Boolean).join(' · ')}</p>)}
             {e.note && <p className="meta">{e.note}</p>}
             <div className="actions">
               <button onClick={() => onEdit(e.id)}>{t.history.edit}</button>

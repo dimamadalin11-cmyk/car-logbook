@@ -58,7 +58,7 @@ describe('interval', () => {
 })
 
 describe('after a service', () => {
-  const entry: ServiceEntry = { id: 'e', carId: 'c1', date: '2026-12-01', odometerKm: 61000, type: 'oil_change', description: '', parts: '', costMinor: null, workshop: '', note: '' }
+  const entry: ServiceEntry = { id: 'e', carId: 'c1', date: '2026-12-01', odometerKm: 61000, type: 'oil_change', description: '', parts: [], costMinor: null, workshop: '', note: '' }
 
   test('restarting an interval counts from the entry and changes nothing else', () => {
     const before = { ...reminder(interval({ km: 10000, months: 12 })), exportedDue: '2027-06-01' }

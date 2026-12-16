@@ -11,9 +11,11 @@ import { Field } from './Field.tsx'
 export function EntryForm({ data, entry, carId, from, onSaved }: { data: Dataset; entry: ServiceEntry | null; carId: string; from?: Reminder; onSaved: (e: ServiceEntry) => void }) {
   const [form, setForm] = useState({
     carId: entry?.carId ?? from?.carId ?? carId, date: entry?.date ?? today(), type: entry?.type ?? (from ? (from.matches ?? 'other') : ('oil_change' as EntryType)),
-    odometer: entry?.odometerKm?.toString() ?? '', description: entry?.description ?? from?.title ?? '', parts: entry?.parts ?? '',
+    odometer: entry?.odometerKm?.toString() ?? '', description: entry?.description ?? from?.title ?? '',
     cost: entry?.costMinor == null ? '' : formatCostInput(entry.costMinor), workshop: entry?.workshop ?? '', note: entry?.note ?? '',
   })
+  const [parts, setParts] = useState(entry?.parts ?? [])
+  const setPart = (at: number, key: 'name' | 'oe', value: string) => setParts(parts.map((p, i) => (i === at ? { ...p, [key]: value } : p)))
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
   const set = (key: keyof typeof form) => (e: { target: { value: string } }) => setForm({ ...form, [key]: e.target.value })
@@ -31,7 +33,7 @@ export function EntryForm({ data, entry, carId, from, onSaved }: { data: Dataset
     if (km !== null && conflictsWithHistory(others, form.date, km) && !window.confirm(t.common.notFitOther(formatKm(km)))) return
     const saved: ServiceEntry = {
       id, carId: form.carId, date: form.date, type: form.type, odometerKm: km, costMinor: cost,
-      description: form.description.trim(), parts: form.parts.trim(), workshop: form.workshop.trim(), note: form.note.trim(),
+      description: form.description.trim(), parts: parts.map((p) => ({ name: p.name.trim(), oe: p.oe.trim() })).filter((p) => p.name || p.oe), workshop: form.workshop.trim(), note: form.note.trim(),
     }
     setSaving(true)
     try {
@@ -55,7 +57,17 @@ export function EntryForm({ data, entry, carId, from, onSaved }: { data: Dataset
       <Field label={t.entry.date}><input type="date" value={form.date} onChange={set('date')} /></Field>
       <Field label={t.entry.odometer}><input value={form.odometer} onChange={set('odometer')} inputMode="numeric" /></Field>
       <Field label={t.entry.description}><input value={form.description} onChange={set('description')} /></Field>
-      <Field label={t.entry.parts}><input value={form.parts} onChange={set('parts')} /></Field>
+      <fieldset className="parts">
+        <legend>{t.entry.parts}</legend>
+        {parts.map((p, i) => (
+          <div key={i} className="part">
+            <Field label={t.entry.partName}><input value={p.name} onChange={(e) => setPart(i, 'name', e.target.value)} /></Field>
+            <Field label={t.entry.oe}><input value={p.oe} onChange={(e) => setPart(i, 'oe', e.target.value)} autoCapitalize="characters" autoCorrect="off" /></Field>
+            <button type="button" className="danger" onClick={() => setParts(parts.filter((_, at) => at !== i))}>{t.entry.removePart}</button>
+          </div>
+        ))}
+        <button type="button" onClick={() => setParts([...parts, { name: '', oe: '' }])}>{t.entry.addPart}</button>
+      </fieldset>
       <Field label={t.entry.cost(currencyName(data.prefs.currency))}><input value={form.cost} onChange={set('cost')} inputMode="decimal" /></Field>
       <Field label={t.entry.workshop}><input value={form.workshop} onChange={set('workshop')} /></Field>
       <Field label={t.entry.note}><textarea value={form.note} onChange={set('note')} rows={3} /></Field>

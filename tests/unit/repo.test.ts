@@ -9,7 +9,7 @@ let n = 0
 beforeEach(() => { repo = createRepo(`test-${++n}`) })
 
 const car: Car = { id: 'c1', name: 'Blue car', plate: '', make: '', model: '', year: null }
-const entry = (over: Partial<ServiceEntry> = {}): ServiceEntry => ({ id: 'e1', carId: 'c1', date: '2026-11-01', odometerKm: 1000, type: 'oil_change', description: '', parts: '', costMinor: 25050, workshop: '', note: '', ...over })
+const entry = (over: Partial<ServiceEntry> = {}): ServiceEntry => ({ id: 'e1', carId: 'c1', date: '2026-11-01', odometerKm: 1000, type: 'oil_change', description: '', parts: [], costMinor: 25050, workshop: '', note: '', ...over })
 
 describe('entries and readings', () => {
   test('an entry with an odometer keeps exactly one linked reading', async () => {

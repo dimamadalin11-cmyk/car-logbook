@@ -1,3 +1,4 @@
+import { partsFromText } from './parts.ts'
 import type { Dataset } from './types.ts'
 
 export interface BackupFile { formatVersion: 1; createdAt: string; lineageId: string; data: Dataset }
@@ -24,13 +25,16 @@ const oneOf = (...values: unknown[]): Check => (v) => values.includes(v)
 const shape = (fields: Shape): Check => (v) => isObject(v) && Object.entries(fields).every(([key, check]) => check(v[key]))
 const entryType = oneOf('oil_change', 'part_change', 'repair', 'inspection', 'insurance', 'other')
 
+/** Rows, or the single line of text that versions up to 1.2.1 saved. */
+const parts: Check = (v) => text(v) || (Array.isArray(v) && v.every(shape({ name: text, oe: text })))
+
 const rule: Check = (v) =>
   shape({ kind: oneOf('fixed'), dueDate: date })(v) ||
   shape({ kind: oneOf('interval'), months: orNull(wholeUpTo(1200)), km: orNull(km), lastDoneDate: date, lastDoneKm: orNull(km) })(v)
 
 const ITEMS: Record<'cars' | 'entries' | 'reminders' | 'readings', Check> = {
   cars: shape({ id, name: text, plate: text, make: text, model: text, year: orNull(wholeUpTo(3000)) }),
-  entries: shape({ id, carId: id, date, odometerKm: orNull(km), type: entryType, description: text, parts: text, costMinor: orNull(wholeUpTo(Number.MAX_SAFE_INTEGER)), workshop: text, note: text }),
+  entries: shape({ id, carId: id, date, odometerKm: orNull(km), type: entryType, description: text, parts, costMinor: orNull(wholeUpTo(Number.MAX_SAFE_INTEGER)), workshop: text, note: text }),
   reminders: shape({ id, carId: id, title: text, matches: orNull(entryType), rule, exportedDue: orNull(date) }),
   readings: shape({ id, carId: id, date, km, entryId: orNull(id) }),
 }
@@ -55,7 +59,9 @@ export function parseBackup(json: unknown): { ok: true; backup: BackupFile } | {
   if (typeof json.formatVersion === 'number' && json.formatVersion > 1) return { ok: false, reason: 'newer_version' }
   const head = shape({ formatVersion: oneOf(1), createdAt: text, lineageId: (v) => typeof v === 'string' && UUID.test(v) })
   if (!head(json) || !isDataset(json.data)) return invalid
-  return { ok: true, backup: json as unknown as BackupFile }
+  const backup = json as unknown as BackupFile
+  const entries = backup.data.entries.map((e) => ({ ...e, parts: partsFromText(e.parts) }))
+  return { ok: true, backup: { ...backup, data: { ...backup.data, entries } } }
 }
 
 export const isEmptyDataset = (d: Dataset): boolean => d.cars.length + d.entries.length + d.reminders.length + d.readings.length === 0

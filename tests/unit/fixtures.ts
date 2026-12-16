@@ -10,7 +10,7 @@ export const backup = (lineageId = LINEAGE_A, dueDate = '2027-01-15', token = TO
   lineageId,
   data: {
     cars: [{ id: 'c1', name: 'Test car', plate: 'TEST-1', make: '', model: '', year: 2015 }],
-    entries: [{ id: 'e1', carId: 'c1', date: '2026-11-01', odometerKm: 1000, type: 'oil_change', description: '', parts: '', costMinor: null, workshop: '', note: '' }],
+    entries: [{ id: 'e1', carId: 'c1', date: '2026-11-01', odometerKm: 1000, type: 'oil_change', description: '', parts: [], costMinor: null, workshop: '', note: '' }],
     reminders: [{ id: 'r1', carId: 'c1', title: 'Insurance', matches: 'insurance', rule: { kind: 'fixed', dueDate }, exportedDue: null }],
     readings: [{ id: 'entry-e1', carId: 'c1', date: '2026-11-01', km: 1000, entryId: 'e1' }],
     prefs: { currency: 'EUR', calendarMode: 'feed', feedToken: token },

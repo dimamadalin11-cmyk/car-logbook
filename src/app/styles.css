@@ -59,3 +59,6 @@ button.link { border: 0; background: none; padding-left: 0; color: var(--accent)
 .dial strong { color: var(--text); font-size: 2rem; }
 .gauge .actions { justify-content: center; }
 .gauge form { text-align: left; }
+.parts { border: 0; padding: 0; margin: 0 0 12px; }
+.parts legend { font-size: .9rem; color: var(--muted); margin-bottom: 4px; padding: 0; }
+.part { border-left: 2px solid var(--line); padding-left: 12px; margin-bottom: 12px; }
