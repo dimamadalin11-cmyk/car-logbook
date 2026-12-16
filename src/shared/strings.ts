@@ -324,7 +324,7 @@ export const ro: Strings = {
     label: 'Kilometraj',
     overdue: 'depășit',
     dueNow: 'scadent acum',
-    left: (km) => `rămas: ${km}`,
+    left: (km) => `mai sunt ${km}`,
     update: 'Actualizează km',
   },
   odometer: {
