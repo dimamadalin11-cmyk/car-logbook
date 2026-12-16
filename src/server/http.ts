@@ -2,7 +2,8 @@ import { readFile } from 'node:fs/promises'
 import { createServer as createHttpServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import { extname, join, resolve, sep } from 'node:path'
 import { isEmptyDataset, parseBackup } from '../shared/backup.ts'
-import { buildCalendar, calendarEvents } from '../shared/ics.ts'
+import { buildCalendar } from '../shared/ics.ts'
+import { feedEvents } from './feed.ts'
 import { createStore } from './store.ts'
 
 export interface ServerOptions {
@@ -107,7 +108,7 @@ export function createServer(opts: ServerOptions): Server {
       const backup = await store.latestByFeedToken(feed[1]!)
       if (!backup) return notFound(res)
       const time = now()
-      const events = backup.data.prefs.calendarMode === 'feed' ? calendarEvents(backup.data, time.toISOString().slice(0, 10)) : []
+      const events = feedEvents(backup.data, time)
       return send(res, 200, 'text/calendar; charset=utf-8', buildCalendar(events, time), { 'cache-control': 'no-store' })
     }
     if (pathname.startsWith('/api/') || pathname.startsWith('/feed/')) return notFound(res)
