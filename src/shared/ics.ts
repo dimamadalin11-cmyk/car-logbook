@@ -3,7 +3,7 @@ import { computeDue } from './due.ts'
 import { APP_NAME, languageOf, STRINGS } from './strings.ts'
 import type { Dataset, ISODate } from './types.ts'
 
-export interface CalEvent { uid: string; date: ISODate; summary: string; description: string }
+export interface CalEvent { uid: string; date: ISODate; summary: string; description: string; monthly?: true }
 
 export function calendarEvents(data: Dataset, today: ISODate): CalEvent[] {
   const t = STRINGS[languageOf(data.prefs)].calendar
@@ -56,7 +56,9 @@ export function buildCalendar(events: CalEvent[], now: Date): string {
       `SUMMARY:${escapeText(e.summary)}`,
     )
     if (e.description) lines.push(`DESCRIPTION:${escapeText(e.description)}`)
-    for (const trigger of ALARMS) {
+    if (e.monthly) lines.push('RRULE:FREQ=MONTHLY')
+    // A monthly nudge alerts on the day only.
+    for (const trigger of e.monthly ? ['PT9H'] : ALARMS) {
       lines.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${escapeText(e.summary)}`, `TRIGGER:${trigger}`, 'END:VALARM')
     }
     lines.push('END:VEVENT')

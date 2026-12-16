@@ -9,6 +9,8 @@ const en = {
     estimated: 'estimated',
     estimatedNote: 'Date estimated from your recent odometer readings.',
     carFallback: 'Car',
+    addOdometer: (title: string) => `add the odometer (${title})`,
+    addOdometerNote: 'Two readings at least 14 days apart are needed to estimate when this is due.',
   },
   tabs: { due: 'Due next', cars: 'Cars', add: 'Add', reminders: 'Reminders', settings: 'Settings' },
   app: {
@@ -229,6 +231,8 @@ export const ro: Strings = {
     estimated: 'estimat',
     estimatedNote: 'Dată estimată din ultimele citiri ale kilometrajului.',
     carFallback: 'Mașină',
+    addOdometer: (title) => `adaugă kilometrajul (${title})`,
+    addOdometerNote: 'Sunt necesare două citiri la cel puțin 14 zile distanță ca să estimăm scadența.',
   },
   tabs: { due: 'Scadențe', cars: 'Mașini', add: 'Adaugă', reminders: 'Mementouri', settings: 'Setări' },
   app: {

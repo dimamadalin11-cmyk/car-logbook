@@ -81,3 +81,9 @@ describe('buildCalendar', () => {
     expect(buildCalendar([], now)).toMatch(/^BEGIN:VCALENDAR\r\n[\s\S]*END:VCALENDAR\r\n$/)
   })
 })
+
+test('a monthly event repeats and alerts only on the day', () => {
+  const text = buildCalendar([{ uid: 'x', date: '2027-01-01', summary: 's', description: '', monthly: true }], now)
+  expect(text).toContain('RRULE:FREQ=MONTHLY\r\n')
+  expect(text.match(/^TRIGGER:.*$/gm)?.map((l) => l.trim())).toEqual(['TRIGGER:PT9H'])
+})
