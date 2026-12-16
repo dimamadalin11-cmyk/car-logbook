@@ -3,7 +3,7 @@ import { conflictsWithHistory } from '../../shared/mileage.ts'
 import { parseCost } from '../../shared/money.ts'
 import type { Dataset, EntryType, Reminder, ServiceEntry } from '../../shared/types.ts'
 import { repo } from '../db/repo.ts'
-import { ENTRY_TYPES, formatKm, parseKm, today } from '../format.ts'
+import { currencyName, ENTRY_TYPES, formatCostInput, formatKm, parseKm, today } from '../format.ts'
 import { Field } from './Field.tsx'
 
 /** `from` is the reminder being marked done; it fills in a new entry. */
@@ -11,7 +11,7 @@ export function EntryForm({ data, entry, carId, from, onSaved }: { data: Dataset
   const [form, setForm] = useState({
     carId: entry?.carId ?? from?.carId ?? carId, date: entry?.date ?? today(), type: entry?.type ?? (from ? (from.matches ?? 'other') : ('oil_change' as EntryType)),
     odometer: entry?.odometerKm?.toString() ?? '', description: entry?.description ?? from?.title ?? '', parts: entry?.parts ?? '',
-    cost: entry?.costMinor == null ? '' : (entry.costMinor / 100).toFixed(2), workshop: entry?.workshop ?? '', note: entry?.note ?? '',
+    cost: entry?.costMinor == null ? '' : formatCostInput(entry.costMinor), workshop: entry?.workshop ?? '', note: entry?.note ?? '',
   })
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
@@ -55,7 +55,7 @@ export function EntryForm({ data, entry, carId, from, onSaved }: { data: Dataset
       <Field label="Odometer (km)"><input value={form.odometer} onChange={set('odometer')} inputMode="numeric" /></Field>
       <Field label="Description"><input value={form.description} onChange={set('description')} /></Field>
       <Field label="Parts"><input value={form.parts} onChange={set('parts')} /></Field>
-      <Field label={`Cost (${data.prefs.currency})`}><input value={form.cost} onChange={set('cost')} inputMode="decimal" /></Field>
+      <Field label={`Cost (${currencyName(data.prefs.currency)})`}><input value={form.cost} onChange={set('cost')} inputMode="decimal" /></Field>
       <Field label="Workshop"><input value={form.workshop} onChange={set('workshop')} /></Field>
       <Field label="Note"><textarea value={form.note} onChange={set('note')} rows={3} /></Field>
       {error && <p role="alert" className="error">{error}</p>}

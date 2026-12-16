@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { computeDue } from '../../shared/due.ts'
 import { latestReading } from '../../shared/mileage.ts'
 import type { Dataset } from '../../shared/types.ts'
-import { formatKm, today } from '../format.ts'
+import { formatKm, formatNumber, today } from '../format.ts'
 import { kmGauge, reminderProgress } from '../progress.ts'
 import { OdometerForm } from './OdometerForm.tsx'
 
@@ -37,7 +37,7 @@ export function Gauge({ data }: { data: Dataset }) {
           {share > 0 && <path d={ARC} data-tone={tone} stroke={STROKE[tone]} pathLength={100} strokeDasharray={`${share * 100} 100`} />}
         </svg>
         <p>
-          {km === null ? <span>No odometer reading</span> : <><strong className="odometer">{km.toLocaleString('en-GB')}</strong><span>km</span></>}
+          {km === null ? <span>No odometer reading</span> : <><strong className="odometer">{formatNumber(km)}</strong><span>km</span></>}
         </p>
       </div>
       <p className="meta">{car.name}</p>
