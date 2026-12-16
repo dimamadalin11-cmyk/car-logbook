@@ -31,6 +31,11 @@ describe('parseBackup', () => {
 
   test.each([null, 'text', 42, []])('refuses %j', (value) => expect(parseBackup(value)).toEqual({ ok: false, reason: 'invalid' }))
 
+  test('accepts Romanian and refuses other languages', () => {
+    expect(broken((b) => (b.data.prefs.language = 'ro')).ok).toBe(true)
+    expect(broken((b) => (b.data.prefs.language = 'fr')).ok).toBe(false)
+  })
+
   test('a newer format is named as such', () => {
     expect(broken((b) => (b.formatVersion = 2))).toEqual({ ok: false, reason: 'newer_version' })
   })

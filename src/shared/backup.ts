@@ -35,7 +35,7 @@ const ITEMS: Record<'cars' | 'entries' | 'reminders' | 'readings', Check> = {
   readings: shape({ id, carId: id, date, km, entryId: orNull(id) }),
 }
 
-const prefs = shape({ currency: text, calendarMode: oneOf('feed', 'oneoff'), feedToken: (v) => typeof v === 'string' && FEED_TOKEN.test(v) })
+const prefs = shape({ currency: text, calendarMode: oneOf('feed', 'oneoff'), feedToken: (v) => typeof v === 'string' && FEED_TOKEN.test(v), language: (v) => v === undefined || v === 'en' || v === 'ro' })
 
 function isDataset(v: unknown): v is Dataset {
   if (!isObject(v) || !prefs(v.prefs)) return false

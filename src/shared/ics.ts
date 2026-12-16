@@ -1,19 +1,21 @@
 import { addDays } from './dates.ts'
 import { computeDue } from './due.ts'
+import { APP_NAME, languageOf, STRINGS } from './strings.ts'
 import type { Dataset, ISODate } from './types.ts'
 
 export interface CalEvent { uid: string; date: ISODate; summary: string; description: string }
 
 export function calendarEvents(data: Dataset, today: ISODate): CalEvent[] {
+  const t = STRINGS[languageOf(data.prefs)].calendar
   return data.reminders.flatMap((r) => {
     const due = computeDue(r, data.readings.filter((x) => x.carId === r.carId), today)
     if (due.dueDate === null) return []
-    const car = data.cars.find((c) => c.id === r.carId)?.name ?? 'Car'
+    const car = data.cars.find((c) => c.id === r.carId)?.name ?? t.carFallback
     return [{
       uid: `${r.id}@car-logbook`,
       date: due.dueDate,
-      summary: `${car}: ${r.title}${due.estimated ? ' (estimated)' : ''}`,
-      description: due.estimated ? 'Date estimated from your recent odometer readings.' : '',
+      summary: `${car}: ${r.title}${due.estimated ? ` (${t.estimated})` : ''}`,
+      description: due.estimated ? t.estimatedNote : '',
     }]
   })
 }
@@ -43,7 +45,7 @@ function fold(line: string): string {
 
 export function buildCalendar(events: CalEvent[], now: Date): string {
   const stamp = now.toISOString().replace(/[-:]|\.\d{3}/g, '')
-  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//car-logbook//EN', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:Car Logbook']
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//car-logbook//EN', 'CALSCALE:GREGORIAN', `X-WR-CALNAME:${APP_NAME}`]
   for (const e of events) {
     lines.push(
       'BEGIN:VEVENT',

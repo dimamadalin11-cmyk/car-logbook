@@ -33,6 +33,16 @@ describe('calendarEvents', () => {
     expect(calendarEvents(data([oil], { readings }), today)).toMatchObject([{ date: '2027-04-19', summary: 'Blue car: Oil (estimated)' }])
   })
 
+  test('events follow the chosen language', () => {
+    const prefs = { currency: 'RON', calendarMode: 'feed' as const, feedToken: 't', language: 'ro' as const }
+    const readings = [
+      { id: 'a', carId: 'c1', date: '2026-10-01', km: 50000, entryId: null },
+      { id: 'b', carId: 'c1', date: '2026-11-10', km: 52000, entryId: null },
+    ]
+    const oil: Reminder = { id: 'r2', carId: 'c1', title: 'Ulei', matches: null, rule: { kind: 'interval', months: null, km: 10000, lastDoneDate: '2026-06-01', lastDoneKm: 50000 }, exportedDue: null }
+    expect(calendarEvents(data([oil], { prefs, readings }), today)).toMatchObject([{ summary: 'Blue car: Ulei (estimat)', description: 'Dată estimată din ultimele citiri ale kilometrajului.' }])
+  })
+
   test('reminders without a date are left out', () => {
     const unknown: Reminder = { id: 'r3', carId: 'c1', title: 'Belt', matches: null, rule: { kind: 'interval', months: null, km: 100, lastDoneDate: '2026-06-01', lastDoneKm: null }, exportedDue: null }
     expect(calendarEvents(data([unknown]), today)).toEqual([])

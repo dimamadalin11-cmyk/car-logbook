@@ -1,3 +1,6 @@
+import type { Language } from './strings.ts'
+
+export type { Language }
 export type ISODate = string
 export type EntryType = 'oil_change' | 'part_change' | 'repair' | 'inspection' | 'insurance' | 'other'
 
@@ -11,7 +14,7 @@ export type Rule =
   | { kind: 'fixed'; dueDate: ISODate }
   | { kind: 'interval'; months: number | null; km: number | null; lastDoneDate: ISODate; lastDoneKm: number | null }
 export interface Reminder { id: string; carId: string; title: string; matches: EntryType | null; rule: Rule; exportedDue: ISODate | null }
-export interface Prefs { currency: string; calendarMode: 'feed' | 'oneoff'; feedToken: string }
+export interface Prefs { currency: string; calendarMode: 'feed' | 'oneoff'; feedToken: string; language?: Language }
 export interface Dataset { cars: Car[]; entries: ServiceEntry[]; reminders: Reminder[]; readings: Reading[]; prefs: Prefs }
 export interface DueResult {
   dueDate: ISODate | null
