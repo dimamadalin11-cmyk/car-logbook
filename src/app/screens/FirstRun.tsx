@@ -1,12 +1,15 @@
+import { APP_NAME } from '../../shared/strings.ts'
+import { t } from '../i18n.ts'
+
 export function FirstRun() {
   return (
     <main className="screen">
-      <h1>Add to Home Screen first</h1>
-      <p>Entries made in a browser tab stay in the browser, apart from the app.</p>
+      <h1>{t.firstRun.title}</h1>
+      <p>{t.firstRun.why}</p>
       <ol>
-        <li>Tap the Share button in Safari.</li>
-        <li>Choose <strong>Add to Home Screen</strong>.</li>
-        <li>Open <strong>Car Logbook</strong> from your home screen.</li>
+        <li>{t.firstRun.share}</li>
+        <li>{t.firstRun.choose} <strong>{t.firstRun.addToHome}</strong>.</li>
+        <li>{t.firstRun.open} <strong>{APP_NAME}</strong> {t.firstRun.fromHome}</li>
       </ol>
     </main>
   )

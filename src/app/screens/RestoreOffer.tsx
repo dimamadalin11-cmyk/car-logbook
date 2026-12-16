@@ -3,6 +3,7 @@ import type { BackupInfo } from '../../shared/backup.ts'
 import { restore } from '../backup/client.ts'
 import { repo } from '../db/repo.ts'
 import { formatDateTime } from '../format.ts'
+import { t } from '../i18n.ts'
 
 /** Dated copies on the home lab; picking one replaces the data on the phone after a confirmation. */
 export function BackupList({ copies, onRestored }: { copies: BackupInfo[]; onRestored: () => void }) {
@@ -10,14 +11,14 @@ export function BackupList({ copies, onRestored }: { copies: BackupInfo[]; onRes
   const [busy, setBusy] = useState(false)
 
   async function pick(copy: BackupInfo) {
-    if (!window.confirm(`Replace the data on this phone with the backup from ${formatDateTime(copy.storedAt)}?`)) return
+    if (!window.confirm(t.restore.confirm(formatDateTime(copy.storedAt)))) return
     setBusy(true)
     setError('')
     try {
       await restore(copy, { repo, fetch: window.fetch.bind(window) })
       onRestored()
     } catch {
-      setError('That backup could not be restored. Nothing was changed.')
+      setError(t.restore.failed)
     }
     setBusy(false)
   }
@@ -29,7 +30,7 @@ export function BackupList({ copies, onRestored }: { copies: BackupInfo[]; onRes
         {copies.map((copy) => (
           <li key={`${copy.lineageId}/${copy.id}`}>
             <button className="row" disabled={busy} onClick={() => void pick(copy)}>
-              <span><strong>{formatDateTime(copy.storedAt)}</strong><small>{copy.cars} cars · {copy.entries} entries · {copy.reminders} reminders</small></span>
+              <span><strong>{formatDateTime(copy.storedAt)}</strong><small>{t.restore.counts(copy.cars, copy.entries, copy.reminders)}</small></span>
             </button>
           </li>
         ))}
@@ -41,10 +42,10 @@ export function BackupList({ copies, onRestored }: { copies: BackupInfo[]; onRes
 export function RestoreOffer({ copies }: { copies: BackupInfo[] }) {
   return (
     <>
-      <h1>Restore your logbook?</h1>
-      <p>Your home lab has backups. Pick one to restore, or start empty. The old backups are kept either way.</p>
+      <h1>{t.restore.title}</h1>
+      <p>{t.restore.intro}</p>
       <BackupList copies={copies} onRestored={() => {}} />
-      <button onClick={() => void repo.setMeta({ restoreAnswered: true })}>Start empty</button>
+      <button onClick={() => void repo.setMeta({ restoreAnswered: true })}>{t.restore.startEmpty}</button>
     </>
   )
 }

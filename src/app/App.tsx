@@ -7,6 +7,7 @@ import type { Reminder, ServiceEntry } from '../shared/types.ts'
 import { listBackups } from './backup/client.ts'
 import { useAutoBackup } from './backup/useAutoBackup.ts'
 import { repo } from './db/repo.ts'
+import { applyLanguage, t } from './i18n.ts'
 import { Icon, type IconName } from './Icon.tsx'
 import { CarHistory } from './screens/CarHistory.tsx'
 import { Cars } from './screens/Cars.tsx'
@@ -19,20 +20,25 @@ import { matchingReminders, RestartOffer } from './screens/RestartOffer.tsx'
 import { RestoreOffer } from './screens/RestoreOffer.tsx'
 import { Settings } from './screens/Settings.tsx'
 import { useData, useMeta } from './useData.ts'
+import { languageOf, phoneLanguage, type Strings } from '../shared/strings.ts'
 
-const TABS = { due: 'Due next', cars: 'Cars', add: 'Add', reminders: 'Reminders', settings: 'Settings' } as const
-type Tab = keyof typeof TABS
+type Tab = keyof Strings['tabs']
 const TAB_ICONS: Record<Tab, IconName> = { due: 'due', cars: 'car', add: 'add', reminders: 'bell', settings: 'gear' }
 
 export function App() {
   // Checked first, so nobody adds an http address to the home screen.
-  if (!window.isSecureContext) return <NeedsHttps />
-  return isInstalled() ? <Logbook /> : <FirstRun />
+  const secure = window.isSecureContext
+  if (secure && isInstalled()) return <Logbook />
+  // There are no saved settings to read yet, so follow the phone.
+  applyLanguage(phoneLanguage(navigator.language))
+  return secure ? <FirstRun /> : <NeedsHttps />
 }
 
 function Logbook() {
   const { data, error } = useData()
   const meta = useMeta()
+  // Set before anything below renders, so every screen reads the same language.
+  applyLanguage(data ? languageOf(data.prefs) : phoneLanguage(navigator.language))
   const [copies, setCopies] = useState<BackupInfo[]>([])
   useAutoBackup(meta?.revision)
   const [tab, setTab] = useState<Tab>('due')
@@ -63,8 +69,8 @@ function Logbook() {
   }
 
   function screen() {
-    if (error) return <p role="alert" className="error">The logbook could not be opened. Close the app and open it again. ({error})</p>
-    if (!data || !meta) return <p role="status">Opening your logbook…</p>
+    if (error) return <p role="alert" className="error">{t.app.openFailed(error)}</p>
+    if (!data || !meta) return <p role="status">{t.app.opening}</p>
     if (offerRestore) return <RestoreOffer copies={copies} />
     const car = data.cars.find((c) => c.id === carId)
     const offered = data.reminders.find((r) => r.id === offer?.ids[0])
@@ -84,9 +90,9 @@ function Logbook() {
       if (!first) {
         return (
           <>
-            <h1>New entry</h1>
-            <p>Add a car first.</p>
-            <button className="primary" onClick={() => { go('cars'); setAddingCar(true) }}>Add car</button>
+            <h1>{t.app.newEntry}</h1>
+            <p>{t.app.addCarFirst}</p>
+            <button className="primary" onClick={() => { go('cars'); setAddingCar(true) }}>{t.app.addCar}</button>
           </>
         )
       }
@@ -118,9 +124,9 @@ function Logbook() {
     <>
       <main className="screen">{screen()}</main>
       {!offerRestore && (
-        <nav className="tabs" aria-label="Main">
-          {(Object.keys(TABS) as Tab[]).map((key) => (
-            <button key={key} aria-current={tab === key ? 'page' : undefined} onClick={() => go(key)}><Icon name={TAB_ICONS[key]} />{TABS[key]}</button>
+        <nav className="tabs" aria-label={t.app.mainNav}>
+          {(Object.keys(t.tabs) as Tab[]).map((key) => (
+            <button key={key} aria-current={tab === key ? 'page' : undefined} onClick={() => go(key)}><Icon name={TAB_ICONS[key]} />{t.tabs[key]}</button>
           ))}
         </nav>
       )}
