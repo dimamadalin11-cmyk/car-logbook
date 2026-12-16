@@ -1,9 +1,5 @@
-import type { EntryType, ISODate } from '../shared/types.ts'
+import type { ISODate } from '../shared/types.ts'
 import { lang } from './i18n.ts'
-
-export const ENTRY_TYPES: Record<EntryType, string> = {
-  oil_change: 'Oil change', part_change: 'Part change', repair: 'Repair', inspection: 'Inspection', insurance: 'Insurance', other: 'Other',
-}
 
 /** Today in the phone's own time zone. */
 export function today(): ISODate {

@@ -7,18 +7,18 @@ import { downloadReminder } from '../calendarFile.ts'
 import { repo, type Meta } from '../db/repo.ts'
 import { formatDate, today } from '../format.ts'
 import { Icon } from '../Icon.tsx'
+import { t } from '../i18n.ts'
 import { reminderProgress, type Progress } from '../progress.ts'
 import { Gauge } from './Gauge.tsx'
 import { OdometerForm } from './OdometerForm.tsx'
 
 const RANK: Record<DueResult['status'], number> = { overdue: 0, due_now: 1, upcoming: 2, unknown: 3 }
-const LABEL: Record<DueResult['status'], string> = { overdue: 'Overdue', due_now: 'Due now', upcoming: 'Upcoming', unknown: 'No date yet' }
 
 function Bar({ reminder, progress }: { reminder: Reminder; progress: Progress | null }) {
   if (!progress) return null
   const percent = Math.round(progress.share * 100)
   return (
-    <div className={`bar ${progress.tone}`} role="progressbar" aria-label={reminder.rule.kind === 'fixed' ? `${reminder.title}, time until due` : `${reminder.title} used up`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
+    <div className={`bar ${progress.tone}`} role="progressbar" aria-label={reminder.rule.kind === 'fixed' ? t.dueNext.timeUntilDue(reminder.title) : t.dueNext.usedUp(reminder.title)} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
       <i style={{ width: `${percent}%` }} />
     </div>
   )
@@ -33,16 +33,16 @@ function Calendar({ data, reminder, due }: { data: Dataset; reminder: Reminder; 
       downloadReminder(data, reminder)
       await repo.saveReminder({ ...reminder, exportedDue: due.dueDate })
     } catch {
-      setError('The calendar file could not be made. Try again.')
+      setError(t.dueNext.calendarFailed)
     }
   }
 
   return (
     <>
-      {exportedDue && exportedDue !== due.dueDate && <p className="error">Calendar out of date: it still shows {formatDate(exportedDue)}.</p>}
-      {exportedDue && exportedDue === due.dueDate && <p className="meta">Added to calendar for {formatDate(exportedDue)}</p>}
+      {exportedDue && exportedDue !== due.dueDate && <p className="error">{t.dueNext.calendarStale(formatDate(exportedDue))}</p>}
+      {exportedDue && exportedDue === due.dueDate && <p className="meta">{t.dueNext.calendarAdded(formatDate(exportedDue))}</p>}
       {error && <p role="alert" className="error">{error}</p>}
-      {due.dueDate && <div className="actions"><button onClick={add}>Add to calendar</button></div>}
+      {due.dueDate && <div className="actions"><button onClick={add}>{t.dueNext.addToCalendar}</button></div>}
     </>
   )
 }
@@ -58,11 +58,11 @@ export function DueNext({ data, meta, onDone }: { data: Dataset; meta: Meta; onD
 
   return (
     <>
-      <h1>Due next</h1>
-      {stale && <p role="alert" className="error">Changes since {formatDate(meta.dirtySince!.slice(0, 10))} are not backed up. Open Settings.</p>}
+      <h1>{t.dueNext.title}</h1>
+      {stale && <p role="alert" className="error">{t.dueNext.notBackedUp(formatDate(meta.dirtySince!.slice(0, 10)))}</p>}
       <Gauge data={data} />
-      {items.length === 0 && <p>Nothing to show yet. Add a reminder under Reminders.</p>}
-      <ul className="list" aria-label="Due next">
+      {items.length === 0 && <p>{t.dueNext.empty}</p>}
+      <ul className="list" aria-label={t.dueNext.title}>
         {items.map(({ reminder, readings, due, progress }) => (
           <li key={reminder.id} className={`entry due-${due.status}`}>
             <div className="title">
@@ -71,15 +71,15 @@ export function DueNext({ data, meta, onDone }: { data: Dataset; meta: Meta; onD
             </div>
             <p className="meta">{data.cars.find((c) => c.id === reminder.carId)?.name}</p>
             <p>
-              <strong>{due.status === 'upcoming' && progress?.tone === 'amber' ? 'Soon' : LABEL[due.status]}</strong>
+              <strong>{due.status === 'upcoming' && progress?.tone === 'amber' ? t.dueNext.soon : t.dueNext.status[due.status]}</strong>
               {due.dueDate && ` · ${formatDate(due.dueDate)}`}
-              {due.estimated && ' (estimated)'}
+              {due.estimated && ` ${t.dueNext.estimated}`}
             </p>
             <Bar reminder={reminder} progress={progress} />
-            <div className="actions"><button className="primary" onClick={() => onDone(reminder)}>Done</button></div>
+            <div className="actions"><button className="primary" onClick={() => onDone(reminder)}>{t.dueNext.done}</button></div>
             {due.needsOdometer && (
               <>
-                <p>To estimate the km date, add an odometer reading. It takes two readings at least 14 days apart.</p>
+                <p>{t.dueNext.needsOdometer}</p>
                 <OdometerForm carId={reminder.carId} readings={readings} />
               </>
             )}

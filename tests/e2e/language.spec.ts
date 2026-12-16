@@ -33,3 +33,39 @@ test.describe('a Romanian phone before setup', () => {
     await expect(page.getByRole('heading', { name: 'Mai întâi adaugă pe ecranul principal' })).toBeVisible()
   })
 })
+
+test('a car, a reminder and an entry work in Romanian', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-03-15T12:00:00'))
+  await chooseRomanian(page)
+  await page.getByLabel('Monedă').selectOption('RON')
+  const tab = (name: string) => nav(page).getByRole('button', { name, exact: true }).click()
+  const click = (name: string) => page.getByRole('button', { name, exact: true }).click()
+
+  await tab('Mașini')
+  await click('Adaugă mașină')
+  await page.getByLabel('Nume').fill('Dacia')
+  await click('Salvează mașina')
+
+  await tab('Mementouri')
+  await click('Adaugă memento')
+  await click('Schimb de ulei')
+  await page.getByLabel('La fiecare (luni)').fill('12')
+  await click('Salvează mementoul')
+  await expect(page.getByText('La fiecare 12 luni, ultima dată 15.03.2026')).toBeVisible()
+
+  await tab('Adaugă')
+  await page.getByLabel('Cost (lei)').fill('1250,50')
+  await click('Salvează înregistrarea')
+  await click('Nu acum')
+  const history = page.getByRole('list', { name: 'Istoric service' })
+  await expect(history).toContainText('1.250,50 lei')
+
+  await click('Modifică')
+  await expect(page.getByLabel('Cost (lei)')).toHaveValue('1250,50')
+  await click('Salvează înregistrarea')
+  await expect(history).toContainText('1.250,50 lei')
+
+  await tab('Scadențe')
+  await expect(page.getByRole('list', { name: 'Scadențe' })).toContainText('Programat · 15.03.2027')
+  await expect(page.getByRole('progressbar', { name: 'Schimb de ulei: consumat' })).toBeVisible()
+})

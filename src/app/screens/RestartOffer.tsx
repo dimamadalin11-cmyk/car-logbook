@@ -4,6 +4,7 @@ import { conflictsWithHistory } from '../../shared/mileage.ts'
 import type { Dataset, Reminder, ServiceEntry } from '../../shared/types.ts'
 import { repo } from '../db/repo.ts'
 import { formatDate, formatKm, parseKm } from '../format.ts'
+import { t } from '../i18n.ts'
 import { Field } from './Field.tsx'
 
 /** Reminders a newly logged entry could move on. An entry older than the last service moves nothing back. */
@@ -20,23 +21,23 @@ export function RestartOffer({ data, entry, reminder, onDone }: { data: Dataset;
     event.preventDefault()
     try {
       if (rule.kind === 'fixed') {
-        if (!text) return setError('Choose the next due date.')
+        if (!text) return setError(t.restart.chooseNext)
         await repo.saveReminder(setNextFixed(reminder, text))
         return onDone(entry)
       }
       let done = entry
       if (needsKm) {
         const km = parseKm(text)
-        if (km === null || km === 'invalid') return setError('Enter the odometer as whole kilometres.')
+        if (km === null || km === 'invalid') return setError(t.common.wholeKm)
         const others = data.readings.filter((r) => r.carId === entry.carId && r.entryId !== entry.id)
-        if (conflictsWithHistory(others, entry.date, km) && !window.confirm(`${formatKm(km)} does not fit your other readings. Save it anyway?`)) return
+        if (conflictsWithHistory(others, entry.date, km) && !window.confirm(t.common.notFitOther(formatKm(km)))) return
         done = { ...entry, odometerKm: km }
         await repo.saveEntry(done)
       }
       await repo.saveReminder(restartInterval(reminder, done))
       onDone(done)
     } catch {
-      setError('The reminder could not be updated. Try again.')
+      setError(t.restart.updateFailed)
     }
   }
 
@@ -46,21 +47,21 @@ export function RestartOffer({ data, entry, reminder, onDone }: { data: Dataset;
       await repo.deleteReminder(reminder.id)
       onDone(entry)
     } catch {
-      setError('The reminder could not be removed. Try again.')
+      setError(t.restart.removeFailed)
     }
   }
 
   return (
     <form onSubmit={submit} noValidate>
       <h1>{reminder.title}</h1>
-      <p>Entry saved. {rule.kind === 'fixed' ? `This reminder is set for ${formatDate(rule.dueDate)}.` : `Count the next one from ${formatDate(entry.date)}?`}</p>
-      {rule.kind === 'fixed' && <Field label="Next due date"><input type="date" value={text} onChange={(e) => setText(e.target.value)} /></Field>}
-      {needsKm && <Field label="Odometer then (km)"><input value={text} onChange={(e) => setText(e.target.value)} inputMode="numeric" /></Field>}
+      <p>{t.restart.saved} {rule.kind === 'fixed' ? t.restart.setFor(formatDate(rule.dueDate)) : t.restart.countFrom(formatDate(entry.date))}</p>
+      {rule.kind === 'fixed' && <Field label={t.restart.nextDate}><input type="date" value={text} onChange={(e) => setText(e.target.value)} /></Field>}
+      {needsKm && <Field label={t.restart.odometerThen}><input value={text} onChange={(e) => setText(e.target.value)} inputMode="numeric" /></Field>}
       {error && <p role="alert" className="error">{error}</p>}
       <div className="actions">
-        <button type="submit" className="primary">{rule.kind === 'fixed' ? 'Set next date' : 'Restart interval'}</button>
-        <button type="button" onClick={() => onDone(entry)}>Not now</button>
-        {rule.kind === 'fixed' && <button type="button" className="danger" onClick={remove}>No next date, remove reminder</button>}
+        <button type="submit" className="primary">{rule.kind === 'fixed' ? t.restart.setNext : t.restart.restart}</button>
+        <button type="button" onClick={() => onDone(entry)}>{t.restart.notNow}</button>
+        {rule.kind === 'fixed' && <button type="button" className="danger" onClick={remove}>{t.restart.remove}</button>}
       </div>
     </form>
   )

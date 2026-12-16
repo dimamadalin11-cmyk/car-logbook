@@ -1,13 +1,14 @@
 import { useState, type FormEvent } from 'react'
 import type { Dataset, EntryType, Reminder, Rule } from '../../shared/types.ts'
 import { repo } from '../db/repo.ts'
-import { ENTRY_TYPES, parseKm, today } from '../format.ts'
+import { t } from '../i18n.ts'
+import { parseKm, today } from '../format.ts'
 import { Field } from './Field.tsx'
 
 const PRESETS = [
-  { title: 'Oil change', matches: 'oil_change', kind: 'interval' },
-  { title: 'Insurance', matches: 'insurance', kind: 'fixed' },
-  { title: 'Inspection', matches: 'inspection', kind: 'fixed' },
+  { matches: 'oil_change', kind: 'interval' },
+  { matches: 'insurance', kind: 'fixed' },
+  { matches: 'inspection', kind: 'fixed' },
 ] as const
 
 export function ReminderForm({ data, reminder, onDone }: { data: Dataset; reminder: Reminder | null; onDone: () => void }) {
@@ -24,22 +25,22 @@ export function ReminderForm({ data, reminder, onDone }: { data: Dataset; remind
 
   /** The rule as typed, or the reason it cannot be saved. */
   function readRule(): Rule | string {
-    if (form.kind === 'fixed') return form.dueDate ? { kind: 'fixed', dueDate: form.dueDate } : 'Choose the due date.'
+    if (form.kind === 'fixed') return form.dueDate ? { kind: 'fixed', dueDate: form.dueDate } : t.reminderForm.chooseDue
     const months = form.months.trim()
     const km = parseKm(form.km)
     const lastDoneKm = parseKm(form.lastDoneKm)
-    if (months && !/^[1-9]\d{0,2}$/.test(months)) return 'Enter the months as a whole number.'
-    if (km === 'invalid' || km === 0) return 'Enter the km interval as whole kilometres.'
-    if (!months && km === null) return 'Enter an interval in months, km, or both.'
-    if (!form.lastDoneDate) return 'Choose when it was last done.'
-    if (lastDoneKm === 'invalid') return 'Enter the odometer as whole kilometres.'
-    if (km !== null && lastDoneKm === null) return 'Enter the odometer when it was last done.'
+    if (months && !/^[1-9]\d{0,2}$/.test(months)) return t.reminderForm.badMonths
+    if (km === 'invalid' || km === 0) return t.reminderForm.badKm
+    if (!months && km === null) return t.reminderForm.noInterval
+    if (!form.lastDoneDate) return t.reminderForm.chooseLast
+    if (lastDoneKm === 'invalid') return t.common.wholeKm
+    if (km !== null && lastDoneKm === null) return t.reminderForm.kmThen
     return { kind: 'interval', months: months ? Number(months) : null, km, lastDoneDate: form.lastDoneDate, lastDoneKm }
   }
 
   async function submit(event: FormEvent) {
     event.preventDefault()
-    if (!form.title.trim()) return setError('Enter a title.')
+    if (!form.title.trim()) return setError(t.reminderForm.noTitle)
     const next = readRule()
     if (typeof next === 'string') return setError(next)
     try {
@@ -49,48 +50,48 @@ export function ReminderForm({ data, reminder, onDone }: { data: Dataset; remind
       })
       onDone()
     } catch {
-      setError('The reminder could not be saved. Try again.')
+      setError(t.reminderForm.failed)
     }
   }
 
   return (
     <form onSubmit={submit} noValidate>
-      <h1>{reminder ? 'Edit reminder' : 'New reminder'}</h1>
+      <h1>{reminder ? t.reminderForm.editTitle : t.reminderForm.newTitle}</h1>
       {!reminder && (
         <div className="actions">
-          {PRESETS.map((p) => <button key={p.title} type="button" onClick={() => setForm({ ...form, ...p })}>{p.title}</button>)}
+          {PRESETS.map((p) => <button key={p.matches} type="button" onClick={() => setForm({ ...form, ...p, title: t.entryTypes[p.matches] })}>{t.entryTypes[p.matches]}</button>)}
         </div>
       )}
-      <Field label="Car">
+      <Field label={t.common.car}>
         <select value={form.carId} onChange={set('carId')}>{data.cars.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
       </Field>
-      <Field label="Title"><input value={form.title} onChange={set('title')} /></Field>
-      <Field label="Repeats">
+      <Field label={t.reminderForm.title}><input value={form.title} onChange={set('title')} /></Field>
+      <Field label={t.reminderForm.repeats}>
         <select value={form.kind} onChange={set('kind')}>
-          <option value="fixed">On a fixed date</option>
-          <option value="interval">Every so many months or km</option>
+          <option value="fixed">{t.reminderForm.fixed}</option>
+          <option value="interval">{t.reminderForm.interval}</option>
         </select>
       </Field>
       {form.kind === 'fixed' ? (
-        <Field label="Due date"><input type="date" value={form.dueDate} onChange={set('dueDate')} /></Field>
+        <Field label={t.reminderForm.dueDate}><input type="date" value={form.dueDate} onChange={set('dueDate')} /></Field>
       ) : (
         <>
-          <Field label="Every (months)"><input value={form.months} onChange={set('months')} inputMode="numeric" /></Field>
-          <Field label="Every (km)"><input value={form.km} onChange={set('km')} inputMode="numeric" /></Field>
-          <Field label="Last done on"><input type="date" value={form.lastDoneDate} onChange={set('lastDoneDate')} /></Field>
-          <Field label="Last done at (km)"><input value={form.lastDoneKm} onChange={set('lastDoneKm')} inputMode="numeric" /></Field>
+          <Field label={t.reminderForm.everyMonths}><input value={form.months} onChange={set('months')} inputMode="numeric" /></Field>
+          <Field label={t.reminderForm.everyKm}><input value={form.km} onChange={set('km')} inputMode="numeric" /></Field>
+          <Field label={t.reminderForm.lastDoneOn}><input type="date" value={form.lastDoneDate} onChange={set('lastDoneDate')} /></Field>
+          <Field label={t.reminderForm.lastDoneAt}><input value={form.lastDoneKm} onChange={set('lastDoneKm')} inputMode="numeric" /></Field>
         </>
       )}
-      <Field label="Matching entry type">
+      <Field label={t.reminderForm.matches}>
         <select value={form.matches} onChange={set('matches')}>
-          <option value="">None</option>
-          {Object.entries(ENTRY_TYPES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          <option value="">{t.reminderForm.none}</option>
+          {Object.entries(t.entryTypes).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select>
       </Field>
       {error && <p role="alert" className="error">{error}</p>}
       <div className="actions">
-        <button type="submit" className="primary">Save reminder</button>
-        <button type="button" onClick={onDone}>Cancel</button>
+        <button type="submit" className="primary">{t.reminderForm.save}</button>
+        <button type="button" onClick={onDone}>{t.common.cancel}</button>
       </div>
     </form>
   )
