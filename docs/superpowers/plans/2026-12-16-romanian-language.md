@@ -52,7 +52,7 @@ Other wording is the implementer's choice.
 
 **Interfaces — Produces:**
 - `types.ts`: `type Language = 'en' | 'ro'`; `Prefs.language?: Language`
-- `strings.ts`: `const APP_NAME = 'Car Logbook'`; `type Strings = typeof en`; `const ro: Strings`; `const STRINGS: Record<Language, Strings>`; `languageOf(prefs: { language?: Language }): Language`; `phoneLanguage(tag: string): Language`; `roCount(n: number, one: string, many: string): string`
+- `strings.ts`: `const APP_NAME = 'Car Logbook'`; `type Strings = typeof en` (declare `en` without `as const`, or `ro` would have to repeat the English words); `const ro: Strings`; `const STRINGS: Record<Language, Strings>`; `languageOf(prefs: { language?: Language }): Language`; `phoneLanguage(tag: string): Language`; `roCount(n: number, one: string, many: string): string`
 - `en.calendar`: `{ estimated, estimatedNote, carFallback }`; later tasks add sections beside it.
 
 - [ ] **Step 1: Write the failing tests**
@@ -121,6 +121,7 @@ test('a cost survives editing', () => {
   expect(formatCostInput(125050)).toBe('1250,50')
   expect(parseCost(formatCostInput(125050))).toBe(125050)
   expect(parseCost('1.250,50')).toBe('invalid')
+  expect(parseCost('1.250')).toBe('invalid')
 })
 test('English is unchanged', () => {
   applyLanguage('en')
@@ -161,8 +162,14 @@ test('switching to Romanian applies at once and stays', async ({ page }) => {
   for (const name of ['Scadențe', 'Mașini', 'Adaugă', 'Mementouri', 'Setări']) {
     const button = nav(page).getByRole('button', { name, exact: true })
     await expect(button).toBeVisible()
-    expect(await button.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
   }
+  // A wrapped label makes its button's text taller than the others.
+  const heights = await nav(page).getByRole('button').evaluateAll((buttons) => buttons.map((b) => {
+    const range = document.createRange()
+    range.selectNodeContents(b.lastChild!)
+    return range.getClientRects().length
+  }))
+  expect(heights).toEqual([1, 1, 1, 1, 1])
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
 })
 
@@ -177,7 +184,7 @@ test.describe('a Romanian phone before setup', () => {
 
 - [ ] **Step 2:** `npm run e2e -- tests/e2e/language.spec.ts`. Expected: FAIL, no "Language" label.
 - [ ] **Step 3: Implement.**
-  - `App`: before returning `NeedsHttps` or `FirstRun`, `applyLanguage(phoneLanguage(navigator.language))`. `Logbook` calls `applyLanguage(data ? languageOf(data.prefs) : 'en')` at the top of each render.
+  - `App`: before returning `NeedsHttps` or `FirstRun`, `applyLanguage(phoneLanguage(navigator.language))`. `Logbook` calls `applyLanguage(data ? languageOf(data.prefs) : phoneLanguage(navigator.language))` at the top of each render.
   - `Settings`: a `Field` at the top labelled `t.settings.language`, options `en` "English" and `ro` "Română" (not translated); saving it also clears the status message. `RESULTS` moves into `t.settings`.
   - Move every visible text, `aria-label` and `window.confirm` question of these files into `strings.ts`, English and Romanian. Text with values becomes a function; counts (cars, entries, reminders in the backup list) use `roCount` in Romanian.
 - [ ] **Step 4:** `npm test && npm run typecheck && npm run e2e`. Expected: all pass.
