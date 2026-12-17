@@ -7,18 +7,24 @@ const ID = /^(\d{4}-\d{2}-\d{2})T(\d{2})-(\d{2})-(\d{2})-(\d{3})Z$/
 const toId = (time: Date) => time.toISOString().replace(/[:.]/g, '-')
 const toIso = (id: string) => id.replace(ID, '$1T$2:$3:$4.$5Z')
 
+/** A folder that is not there yet holds nothing. Any other storage error must not look like that. */
+const names = (path: string): Promise<string[]> =>
+  readdir(path).catch((error: NodeJS.ErrnoException) => {
+    if (error.code === 'ENOENT') return []
+    throw error
+  })
+
 export function createStore(dataDir: string) {
   const root = join(dataDir, 'backups')
   let queue: Promise<unknown> = Promise.resolve()
 
   /** Ids in a lineage folder, newest first. */
   async function ids(lineageId: string): Promise<string[]> {
-    const names = await readdir(join(root, lineageId)).catch(() => [])
-    return names.filter((n) => n.endsWith('.json') && ID.test(n.slice(0, -5))).map((n) => n.slice(0, -5)).sort().reverse()
+    return (await names(join(root, lineageId))).filter((n) => n.endsWith('.json') && ID.test(n.slice(0, -5))).map((n) => n.slice(0, -5)).sort().reverse()
   }
 
   async function lineages(): Promise<string[]> {
-    return (await readdir(root).catch(() => [])).filter((n) => UUID.test(n))
+    return (await names(root)).filter((n) => UUID.test(n))
   }
 
   async function read(lineageId: string, id: string): Promise<BackupFile | null> {
