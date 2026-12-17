@@ -49,6 +49,7 @@ function Calendar({ data, reminder, due }: { data: Dataset; reminder: Reminder; 
 
 export function DueNext({ data, meta, onDone }: { data: Dataset; meta: Meta; onDone: (reminder: Reminder) => void }) {
   const stale = !isEmptyDataset(data) && meta.dirtySince !== null && diffDays(meta.dirtySince.slice(0, 10), today()) > 14
+  const refused = !isEmptyDataset(data) && !!meta.refusedAt
   const items = data.reminders
     .map((reminder) => {
       const readings = data.readings.filter((r) => r.carId === reminder.carId)
@@ -60,6 +61,7 @@ export function DueNext({ data, meta, onDone }: { data: Dataset; meta: Meta; onD
     <>
       <h1>{t.dueNext.title}</h1>
       {stale && <p role="alert" className="error">{t.dueNext.notBackedUp(formatDate(meta.dirtySince!.slice(0, 10)))}</p>}
+      {refused && <p role="alert" className="error">{t.settings.results.rejected}</p>}
       <Gauge data={data} />
       {items.length === 0 && <p>{t.dueNext.empty}</p>}
       <ul className="list" aria-label={t.dueNext.title}>

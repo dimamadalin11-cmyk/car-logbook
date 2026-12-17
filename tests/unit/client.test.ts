@@ -56,14 +56,23 @@ describe('uploadIfNeeded', () => {
   })
 
   test.each([
-    ['unreachable', vi.fn<typeof fetch>(async () => { throw new TypeError('offline') })],
-    ['rejected', answer(500)],
-    ['rejected', answer(200)],
-  ])('%s changes neither time nor dirty mark', async (result, send) => {
+    ['offline', vi.fn<typeof fetch>(async () => { throw new TypeError('offline') })],
+    ['a gateway with nothing behind it', answer(502)],
+  ])('%s is unreachable and changes nothing', async (_, send) => {
     await repo.saveCar(car)
     const before = await repo.meta()
-    expect(await uploadIfNeeded({ repo, fetch: send, now })).toBe(result)
+    expect(await uploadIfNeeded({ repo, fetch: send, now })).toBe('unreachable')
     expect(await repo.meta()).toEqual(before)
+  })
+
+  test.each([500, 413, 200])('a %s answer is remembered as refused until an upload succeeds', async (status) => {
+    await repo.saveCar(car)
+    const before = await repo.meta()
+    expect(await uploadIfNeeded({ repo, fetch: answer(status), now })).toBe('rejected')
+    // The same revision, or the automatic backup would start again and again.
+    expect(await repo.meta()).toEqual({ ...before, refusedAt: now().toISOString() })
+    await uploadIfNeeded({ repo, fetch: answer(201), now })
+    expect((await repo.meta()).refusedAt).toBeNull()
   })
 
   test('a change made during the upload stays dirty', async () => {
@@ -90,6 +99,13 @@ describe('restore', () => {
     expect(await repo.meta()).toMatchObject({ restoreAnswered: true, lastBackupAt: info.storedAt })
     // The restored copy is uploaded again so it becomes the newest one the calendar feed reads.
     expect((await repo.meta()).dirtySince).not.toBeNull()
+  })
+
+  test('forgets a refusal that belonged to the replaced data', async () => {
+    await repo.saveCar(car)
+    await uploadIfNeeded({ repo, fetch: answer(500), now })
+    await restore(info, { repo, fetch: answer(200, backup(LINEAGE_B)) })
+    expect((await repo.meta()).refusedAt).toBeNull()
   })
 
   test.each([

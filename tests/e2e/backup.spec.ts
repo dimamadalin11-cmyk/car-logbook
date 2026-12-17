@@ -147,3 +147,13 @@ test('Back up now sends a copy even when nothing changed', async ({ page }) => {
   await expect(page.getByRole('status')).toHaveText('Backed up.')
   expect(uploads.length).toBe(before + 1)
 })
+
+test('a refused automatic backup is shown at once', async ({ page }) => {
+  await page.route('**/api/backups**', (route) => route.fulfill({ status: route.request().method() === 'PUT' ? 500 : 200, json: [] }))
+  await page.goto('/')
+  await addCar(page)
+  await tab(page, 'Due next')
+  await expect(page.getByRole('alert')).toContainText('refused the backup', { timeout: 15_000 })
+  await tab(page, 'Settings')
+  await expect(page.getByText(/refused the backup/)).toBeVisible()
+})

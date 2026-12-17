@@ -25,7 +25,12 @@ export async function uploadIfNeeded(deps: { repo: Repo; fetch: typeof fetch; no
   } catch {
     return 'unreachable'
   }
-  if (response.status !== 201) return 'rejected'
+  // A proxy answering for a lab that is down is not a refusal.
+  if ([502, 503, 504].includes(response.status)) return 'unreachable'
+  if (response.status !== 201) {
+    await repo.markRefused(backup.createdAt)
+    return 'rejected'
+  }
   await repo.markBackedUp(meta.revision, backup.createdAt)
   return 'uploaded'
 }

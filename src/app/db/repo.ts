@@ -46,8 +46,10 @@ export function createRepo(name: string) {
     markBackedUp: (revision: number, at: string) =>
       db.transaction('rw', db.kv, async () => {
         const current = await meta()
-        await db.kv.put({ key: 'meta', value: { ...current, lastBackupAt: at, dirtySince: current.revision === revision ? null : at } })
+        await db.kv.put({ key: 'meta', value: { ...current, refusedAt: null, lastBackupAt: at, dirtySince: current.revision === revision ? null : at } })
       }),
+    /** Bookkeeping only: no new revision, so this does not start another backup. */
+    markRefused: (at: string) => db.transaction('rw', db.kv, () => setMeta({ refusedAt: at })),
     saveCar: (car: Car) => change(() => db.cars.put(car)),
     deleteCar: (id: string) =>
       change(async () => {
@@ -89,7 +91,7 @@ export function createRepo(name: string) {
     replaceAll: (data: Dataset, patch: Partial<Meta> = {}) =>
       change(async () => {
         // Replaced data starts its own history on the lab, so pruning never removes copies of what was here before.
-        await db.kv.put({ key: 'meta', value: { ...(await meta()), ...patch, lineageId: crypto.randomUUID() } })
+        await db.kv.put({ key: 'meta', value: { ...(await meta()), refusedAt: null, ...patch, lineageId: crypto.randomUUID() } })
         await Promise.all([db.cars.clear(), db.entries.clear(), db.reminders.clear(), db.readings.clear()])
         await db.cars.bulkAdd(data.cars)
         await db.entries.bulkAdd(data.entries)

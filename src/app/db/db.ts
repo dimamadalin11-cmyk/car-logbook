@@ -8,6 +8,8 @@ export interface Meta {
   dirtySince: string | null
   revision: number
   restoreAnswered: boolean
+  /** When the lab last turned a backup down; cleared by the next one it takes. */
+  refusedAt?: string | null
 }
 
 export type KvRow = { key: 'prefs'; value: Prefs } | { key: 'meta'; value: Meta }
