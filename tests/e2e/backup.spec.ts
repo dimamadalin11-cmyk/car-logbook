@@ -156,4 +156,12 @@ test('a refused automatic backup is shown at once', async ({ page }) => {
   await expect(page.getByRole('alert')).toContainText('refused the backup', { timeout: 15_000 })
   await tab(page, 'Settings')
   await expect(page.getByText(/refused the backup/)).toBeVisible()
+  // With every car gone there is nothing to back up, so the refusal no longer matters.
+  await tab(page, 'Cars')
+  await page.getByRole('button', { name: /Blue car/ }).click()
+  page.once('dialog', (d) => void d.accept())
+  await page.getByRole('button', { name: 'Delete car' }).click()
+  await expect(page.getByText('No cars yet')).toBeVisible()
+  await tab(page, 'Settings')
+  await expect(page.getByText(/refused the backup/)).toHaveCount(0)
 })
