@@ -5,8 +5,8 @@ import { uploadIfNeeded, type UploadResult } from './client.ts'
 let queue: Promise<unknown> = Promise.resolve()
 
 /** Uploads run one after another. */
-export function backUpNow(): Promise<UploadResult> {
-  const result = queue.then(() => uploadIfNeeded({ repo, fetch: window.fetch.bind(window), now: () => new Date() }))
+export function backUpNow(force = false): Promise<UploadResult> {
+  const result = queue.then(() => uploadIfNeeded({ repo, fetch: window.fetch.bind(window), now: () => new Date(), force }))
   queue = result.catch(() => {})
   return result
 }

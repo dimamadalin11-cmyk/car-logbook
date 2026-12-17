@@ -75,7 +75,7 @@ export function Settings({ data, meta }: { data: Dataset; meta: Meta }) {
       <p>{t.settings.lastBackup(meta.lastBackupAt ? formatDateTime(meta.lastBackupAt) : null)}</p>
       {meta.dirtySince && <p className="meta">{t.settings.dirtySince(formatDateTime(meta.dirtySince))}</p>}
       <div className="actions">
-        <button onClick={() => void backUpNow().then((result) => setMessage(t.settings.results[result]), () => setMessage(t.settings.backUpFailed))}>{t.settings.backUpNow}</button>
+        <button onClick={() => void backUpNow(true).then((result) => setMessage(t.settings.results[result]), () => setMessage(t.settings.backUpFailed))}>{t.settings.backUpNow}</button>
         <button onClick={() => void showBackups()}>{t.settings.showBackups}</button>
         <button onClick={() => void exportFile().catch(() => setMessage(t.settings.exportFailed))}>{t.settings.exportFile}</button>
       </div>

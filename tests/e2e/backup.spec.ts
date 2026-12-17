@@ -135,3 +135,15 @@ test('currency, calendar mode and the subscribe address', async ({ page }) => {
   await tab(page, 'Add')
   await expect(page.getByLabel('Cost (RON)')).toBeVisible()
 })
+
+test('Back up now sends a copy even when nothing changed', async ({ page }) => {
+  const uploads = await lab(page)
+  await page.goto('/')
+  await addCar(page)
+  await tab(page, 'Settings')
+  await expect(page.getByText(/Last backup: \d/)).toBeVisible({ timeout: 15_000 })
+  const before = uploads.length
+  await page.getByRole('button', { name: 'Back up now' }).click()
+  await expect(page.getByRole('status')).toHaveText('Backed up.')
+  expect(uploads.length).toBe(before + 1)
+})

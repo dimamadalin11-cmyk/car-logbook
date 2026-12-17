@@ -41,6 +41,20 @@ describe('uploadIfNeeded', () => {
     expect(send).not.toHaveBeenCalled()
   })
 
+  test('a forced upload sends even when nothing changed, so a lab that lost its copies gets one', async () => {
+    await repo.saveCar(car)
+    await uploadIfNeeded({ repo, fetch: answer(201), now })
+    const send = answer(201)
+    expect(await uploadIfNeeded({ repo, fetch: send, now, force: true })).toBe('uploaded')
+    expect(send).toHaveBeenCalledOnce()
+  })
+
+  test('a forced upload of an empty logbook is still not sent', async () => {
+    const send = answer(201)
+    expect(await uploadIfNeeded({ repo, fetch: send, now, force: true })).toBe('skipped_empty')
+    expect(send).not.toHaveBeenCalled()
+  })
+
   test.each([
     ['unreachable', vi.fn<typeof fetch>(async () => { throw new TypeError('offline') })],
     ['rejected', answer(500)],

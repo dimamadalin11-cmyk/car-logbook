@@ -10,11 +10,12 @@ export async function buildBackup(repo: Repo, now: Date): Promise<BackupFile> {
   return { formatVersion: 1, createdAt: now.toISOString(), lineageId: meta.lineageId, data }
 }
 
-export async function uploadIfNeeded(deps: { repo: Repo; fetch: typeof fetch; now: () => Date }): Promise<UploadResult> {
+export async function uploadIfNeeded(deps: { repo: Repo; fetch: typeof fetch; now: () => Date; force?: boolean }): Promise<UploadResult> {
   const { repo, now } = deps
   if (await repo.isEmpty()) return 'skipped_empty'
   const { meta, data } = await repo.snapshot()
-  if (meta.dirtySince === null) return 'skipped_clean'
+  // Asked for by hand, it sends anyway: the lab may have lost the copy this phone remembers.
+  if (meta.dirtySince === null && !deps.force) return 'skipped_clean'
   const backup: BackupFile = { formatVersion: 1, createdAt: now().toISOString(), lineageId: meta.lineageId, data }
   let response: Response
   try {
