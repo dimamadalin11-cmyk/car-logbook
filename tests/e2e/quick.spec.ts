@@ -165,3 +165,14 @@ test('Done with no next date removes the reminder and keeps the history', async 
   await page.getByRole('button', { name: /Blue car/ }).click()
   await expect(page.getByRole('list', { name: 'Service history' })).toContainText('Wipers')
 })
+
+test('a mistyped odometer can be corrected downwards in the car form the same day', async ({ page }) => {
+  await addCar(page, '150000')
+  await tab(page, 'Cars')
+  await page.getByRole('button', { name: /Blue car/ }).click()
+  await page.getByRole('button', { name: 'Edit car' }).click()
+  await page.getByLabel('Current odometer (km)').fill('15000')
+  await page.getByRole('button', { name: 'Save car' }).click()
+  await page.getByRole('button', { name: 'Edit car' }).click()
+  await expect(page.getByLabel('Current odometer (km)')).toHaveValue('15000')
+})

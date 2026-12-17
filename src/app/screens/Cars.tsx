@@ -32,7 +32,7 @@ export function CarForm({ data, car, onDone }: { data: Dataset; car: Car | null;
     if (newReading && conflictsWithHistory(history, today(), km) && !window.confirm(t.common.notFitEarlier(formatKm(km)))) return
     try {
       await repo.saveCar({ id, name: form.name.trim(), plate: form.plate.trim(), make: form.make.trim(), model: form.model.trim(), year: year ? Number(year) : null })
-      if (newReading) await repo.saveReading({ id: crypto.randomUUID(), carId: id, date: today(), km, entryId: null })
+      if (newReading) await repo.saveTodayReading({ id: crypto.randomUUID(), carId: id, date: today(), km, entryId: null })
       onDone()
     } catch {
       setError(t.cars.failed)
