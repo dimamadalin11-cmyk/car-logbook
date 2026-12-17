@@ -3,7 +3,7 @@ id: garage-car-logbook
 name: Car Logbook
 tagline: Car service log with calendar reminders
 category: automation
-version: "1.3.0"
+version: "1.3.1"
 port: 8484
 icon: https://raw.githubusercontent.com/dimamadalin11-cmyk/car-logbook/main/public/icon-512.png
 description: >-
@@ -19,7 +19,7 @@ repo: https://github.com/dimamadalin11-cmyk/car-logbook
 support: https://github.com/dimamadalin11-cmyk/car-logbook/issues
 gallery: []
 releaseNotes: >-
-  Romanian language, parts list with OE numbers and search, a monthly odometer reminder in the calendar, and Romanian time on the server.
+  Fixes for correcting the odometer and for backups that could fail without saying so.
 dependencies: []
 path: ""
 defaultUsername: ""
