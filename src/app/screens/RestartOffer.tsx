@@ -3,7 +3,7 @@ import { restartInterval, setNextFixed } from '../../shared/due.ts'
 import { conflictsWithHistory } from '../../shared/mileage.ts'
 import type { Dataset, Reminder, ServiceEntry } from '../../shared/types.ts'
 import { repo } from '../db/repo.ts'
-import { formatDate, formatKm, parseKm } from '../format.ts'
+import { formatDate, formatKm, parseKm, today } from '../format.ts'
 import { t } from '../i18n.ts'
 import { Field } from './Field.tsx'
 
@@ -11,10 +11,44 @@ import { Field } from './Field.tsx'
 export const matchingReminders = (data: Dataset, entry: ServiceEntry) =>
   data.reminders.filter((r) => r.carId === entry.carId && r.matches === entry.type && (r.rule.kind === 'fixed' || entry.date >= r.rule.lastDoneDate))
 
-export function RestartOffer({ data, entry, reminder, onDone }: { data: Dataset; entry: ServiceEntry; reminder: Reminder; onDone: (entry: ServiceEntry) => void }) {
-  const [text, setText] = useState('')
+/** A cover that has not run out yet, with no reminder of its type to move on. */
+export const wantsReminder = (data: Dataset, entry: ServiceEntry) =>
+  !!entry.validUntil && entry.validUntil >= today() && !data.reminders.some((r) => r.carId === entry.carId && r.matches === entry.type)
+
+export function ReminderOffer({ entry, onDone }: { entry: ServiceEntry; onDone: () => void }) {
+  const [dueDate, setDueDate] = useState(entry.validUntil ?? '')
   const [error, setError] = useState('')
+  const title = t.entryTypes[entry.type]
+
+  async function submit(event: FormEvent) {
+    event.preventDefault()
+    if (!dueDate) return setError(t.reminderForm.chooseDue)
+    try {
+      await repo.saveReminder({ id: crypto.randomUUID(), carId: entry.carId, title, matches: entry.type, rule: { kind: 'fixed', dueDate }, exportedDue: null })
+      onDone()
+    } catch {
+      setError(t.reminderForm.failed)
+    }
+  }
+
+  return (
+    <form onSubmit={submit} noValidate>
+      <h1>{title}</h1>
+      <p>{t.restart.saved} {t.restart.offerNew}</p>
+      <Field label={t.reminderForm.dueDate}><input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} /></Field>
+      {error && <p role="alert" className="error">{error}</p>}
+      <div className="actions">
+        <button type="submit" className="primary">{t.reminders.add}</button>
+        <button type="button" onClick={onDone}>{t.restart.notNow}</button>
+      </div>
+    </form>
+  )
+}
+
+export function RestartOffer({ data, entry, reminder, onDone }: { data: Dataset; entry: ServiceEntry; reminder: Reminder; onDone: (entry: ServiceEntry) => void }) {
   const { rule } = reminder
+  const [text, setText] = useState(rule.kind === 'fixed' && entry.validUntil && entry.validUntil > rule.dueDate ? entry.validUntil : '')
+  const [error, setError] = useState('')
   const needsKm = rule.kind === 'interval' && rule.km !== null && entry.odometerKm === null
 
   async function submit(event: FormEvent) {

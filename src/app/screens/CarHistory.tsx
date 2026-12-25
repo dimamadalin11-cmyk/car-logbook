@@ -43,6 +43,7 @@ export function CarHistory({ data, car, onEdit, onBack }: { data: Dataset; car: 
           <li key={e.id} className="entry">
             <p className="title"><Icon name={e.type} /><strong>{t.entryTypes[e.type]}</strong> <span className="meta">{formatDate(e.date)}</span></p>
             {e.description && <p>{e.description}</p>}
+            {e.validUntil && <p className="valid">{t.history.validUntil(formatDate(e.validUntil))}</p>}
             <p className="meta">
               {[e.odometerKm !== null && formatKm(e.odometerKm), e.costMinor !== null && formatMoney(e.costMinor, currency), e.workshop].filter(Boolean).join(' · ')}
             </p>
