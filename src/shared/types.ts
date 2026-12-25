@@ -4,6 +4,9 @@ export type { Language }
 export type ISODate = string
 export type EntryType = 'oil_change' | 'part_change' | 'repair' | 'inspection' | 'insurance' | 'vignette' | 'other'
 
+/** Paid for a period rather than done in a workshop. */
+export const isCover = (type: EntryType): boolean => type === 'insurance' || type === 'vignette'
+
 export interface Car { id: string; name: string; plate: string; make: string; model: string; year: number | null }
 export interface Reading { id: string; carId: string; date: ISODate; km: number; entryId: string | null }
 export interface Part { name: string; oe: string }
