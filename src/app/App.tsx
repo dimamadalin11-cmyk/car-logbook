@@ -16,7 +16,7 @@ import { EntryForm } from './screens/EntryForm.tsx'
 import { FirstRun } from './screens/FirstRun.tsx'
 import { NeedsHttps } from './screens/NeedsHttps.tsx'
 import { Reminders } from './screens/Reminders.tsx'
-import { matchingReminders, RestartOffer } from './screens/RestartOffer.tsx'
+import { matchingReminders, ReminderOffer, RestartOffer, wantsReminder } from './screens/RestartOffer.tsx'
 import { RestoreOffer } from './screens/RestoreOffer.tsx'
 import { Settings } from './screens/Settings.tsx'
 import { useData, useMeta } from './useData.ts'
@@ -47,8 +47,8 @@ function Logbook() {
   const [addingCar, setAddingCar] = useState(false)
   // The reminder being marked done on the new entry form.
   const [doingId, setDoingId] = useState<string | null>(null)
-  // Reminders still to be offered after saving an entry.
-  const [offer, setOffer] = useState<{ entry: ServiceEntry; ids: string[] } | null>(null)
+  // Reminders still to be offered after saving an entry; `create` offers a new one instead.
+  const [offer, setOffer] = useState<{ entry: ServiceEntry; ids: string[]; create?: boolean } | null>(null)
 
   useEffect(() => {
     void navigator.storage?.persist?.()
@@ -78,6 +78,7 @@ function Logbook() {
       const next = (entry: ServiceEntry) => setOffer({ entry, ids: offer.ids.slice(1) })
       return <RestartOffer key={offered.id} data={data} entry={offer.entry} reminder={offered} onDone={next} />
     }
+    if (offer?.create) return <ReminderOffer entry={offer.entry} onDone={() => setOffer(null)} />
     if (tab === 'cars') {
       return car ? (
         <CarHistory key={car.id} data={data} car={car} onBack={() => setCarId(null)} onEdit={(id) => { setEntryId(id); setDoingId(null); setTab('add') }} />
@@ -112,7 +113,7 @@ function Logbook() {
         setEntryId(null)
         setDoingId(null)
         setTab(done ? 'due' : 'cars')
-        setOffer({ entry: saved, ids })
+        setOffer({ entry: saved, ids, create: !entry && !done && wantsReminder(data, saved) })
       }} />
     }
     if (tab === 'due') return <DueNext data={data} meta={meta} onDone={(r) => { setDoingId(r.id); setEntryId(null); setTab('add'); window.scrollTo(0, 0) }} />
