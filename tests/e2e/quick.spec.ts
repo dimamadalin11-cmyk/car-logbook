@@ -136,7 +136,7 @@ test('a preset fills the name, type and repeat', async ({ page }) => {
   await addCar(page)
   await tab(page, 'Reminders')
   await page.getByRole('button', { name: 'Add reminder' }).click()
-  for (const [name, type, kind] of [['Oil change', 'oil_change', 'interval'], ['Insurance', 'insurance', 'fixed'], ['Inspection', 'inspection', 'fixed']]) {
+  for (const [name, type, kind] of [['Oil change', 'oil_change', 'interval'], ['Insurance', 'insurance', 'fixed'], ['Vignette', 'vignette', 'fixed'], ['Inspection', 'inspection', 'fixed']]) {
     await page.getByRole('button', { name, exact: true }).click()
     await expect(page.getByLabel('Title')).toHaveValue(name!)
     await expect(page.getByLabel('Matching entry type')).toHaveValue(type!)

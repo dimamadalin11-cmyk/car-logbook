@@ -82,7 +82,7 @@ const en = {
     counts: (cars: number, entries: number, reminders: number) => `${cars} cars · ${entries} entries · ${reminders} reminders`,
   },
   entryTypes: {
-    oil_change: 'Oil change', part_change: 'Part change', repair: 'Repair', inspection: 'Inspection', insurance: 'Insurance', other: 'Other',
+    oil_change: 'Oil change', part_change: 'Part change', repair: 'Repair', inspection: 'Inspection', insurance: 'Insurance', vignette: 'Vignette', other: 'Other',
   } as Record<EntryType, string>,
   common: {
     wholeKm: 'Enter the odometer as whole kilometres.',
@@ -305,7 +305,7 @@ export const ro: Strings = {
       `${roCount(cars, 'mașină', 'mașini')} · ${roCount(entries, 'înregistrare', 'înregistrări')} · ${roCount(reminders, 'memento', 'mementouri')}`,
   },
   entryTypes: {
-    oil_change: 'Schimb de ulei', part_change: 'Schimb de piese', repair: 'Reparație', inspection: 'ITP', insurance: 'Asigurare', other: 'Altele',
+    oil_change: 'Schimb de ulei', part_change: 'Schimb de piese', repair: 'Reparație', inspection: 'ITP', insurance: 'Asigurare', vignette: 'Rovinietă', other: 'Altele',
   },
   common: {
     wholeKm: 'Introdu kilometrajul în kilometri întregi.',

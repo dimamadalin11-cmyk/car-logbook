@@ -14,6 +14,7 @@ const PATHS: Record<IconName, string> = {
   repair: 'M20 7a5 5 0 0 1-6.5 6L7 20a2 2 0 0 1-3-3l7-6.5A5 5 0 0 1 17 4l-3 3l3 3l3-3',
   inspection: 'M6 5h12v16H6V5M9 5V3h6v2M9 13l2 2l4-5',
   insurance: 'M12 3l8 3v5c0 5-3.5 8-8 10c-4.5-2-8-5-8-10V6l8-3M8.5 12l2.5 2.5l4.5-5',
+  vignette: 'M5 3h14v18H5V3M9 17l1.5-10M15 17l-1.5-10M12 8v1.5M12 12v1.5M12 16v1',
   other: 'M5 12h.01M12 12h.01M19 12h.01',
 }
 

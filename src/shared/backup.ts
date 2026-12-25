@@ -23,7 +23,7 @@ const date: Check = (v) => {
 const orNull = (check: Check): Check => (v) => v === null || check(v)
 const oneOf = (...values: unknown[]): Check => (v) => values.includes(v)
 const shape = (fields: Shape): Check => (v) => isObject(v) && Object.entries(fields).every(([key, check]) => check(v[key]))
-const entryType = oneOf('oil_change', 'part_change', 'repair', 'inspection', 'insurance', 'other')
+const entryType = oneOf('oil_change', 'part_change', 'repair', 'inspection', 'insurance', 'vignette', 'other')
 
 /** Rows, or the single line of text that versions up to 1.2.1 saved. */
 const parts: Check = (v) => text(v) || (Array.isArray(v) && v.every(shape({ name: text, oe: text })))
@@ -34,7 +34,7 @@ const rule: Check = (v) =>
 
 const ITEMS: Record<'cars' | 'entries' | 'reminders' | 'readings', Check> = {
   cars: shape({ id, name: text, plate: text, make: text, model: text, year: orNull(wholeUpTo(3000)) }),
-  entries: shape({ id, carId: id, date, odometerKm: orNull(km), type: entryType, description: text, parts, costMinor: orNull(wholeUpTo(Number.MAX_SAFE_INTEGER)), workshop: text, note: text }),
+  entries: shape({ id, carId: id, date, odometerKm: orNull(km), type: entryType, description: text, parts, costMinor: orNull(wholeUpTo(Number.MAX_SAFE_INTEGER)), workshop: text, note: text, validUntil: (v) => v === undefined || orNull(date)(v) }),
   reminders: shape({ id, carId: id, title: text, matches: orNull(entryType), rule, exportedDue: orNull(date) }),
   readings: shape({ id, carId: id, date, km, entryId: orNull(id) }),
 }

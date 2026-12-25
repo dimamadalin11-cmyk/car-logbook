@@ -36,6 +36,12 @@ describe('parseBackup', () => {
     expect(broken((b) => (b.data.prefs.language = 'fr')).ok).toBe(false)
   })
 
+  test('accepts a vignette with or without an end date, and refuses a bad one', () => {
+    const vignette = (validUntil?: unknown) => broken((b) => Object.assign(b.data.entries[0], { type: 'vignette' }, validUntil === undefined ? {} : { validUntil })).ok
+    expect([vignette(), vignette(null), vignette('2027-12-24')]).toEqual([true, true, true])
+    expect([vignette('2027-13-40'), vignette(''), vignette(7)]).toEqual([false, false, false])
+  })
+
   test('a newer format is named as such', () => {
     expect(broken((b) => (b.formatVersion = 2))).toEqual({ ok: false, reason: 'newer_version' })
   })
