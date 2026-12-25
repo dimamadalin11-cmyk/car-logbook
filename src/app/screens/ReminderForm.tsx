@@ -8,6 +8,7 @@ import { Field } from './Field.tsx'
 const PRESETS = [
   { matches: 'oil_change', kind: 'interval' },
   { matches: 'insurance', kind: 'fixed' },
+  { matches: 'vignette', kind: 'fixed' },
   { matches: 'inspection', kind: 'fixed' },
 ] as const
 

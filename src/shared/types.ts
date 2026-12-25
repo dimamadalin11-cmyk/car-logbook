@@ -2,7 +2,7 @@ import type { Language } from './strings.ts'
 
 export type { Language }
 export type ISODate = string
-export type EntryType = 'oil_change' | 'part_change' | 'repair' | 'inspection' | 'insurance' | 'other'
+export type EntryType = 'oil_change' | 'part_change' | 'repair' | 'inspection' | 'insurance' | 'vignette' | 'other'
 
 export interface Car { id: string; name: string; plate: string; make: string; model: string; year: number | null }
 export interface Reading { id: string; carId: string; date: ISODate; km: number; entryId: string | null }
@@ -10,6 +10,8 @@ export interface Part { name: string; oe: string }
 export interface ServiceEntry {
   id: string; carId: string; date: ISODate; odometerKm: number | null; type: EntryType
   description: string; parts: Part[]; costMinor: number | null; workshop: string; note: string
+  /** Last day an insurance or vignette covers. Missing on entries saved before 1.4.0. */
+  validUntil?: ISODate | null
 }
 export type Rule =
   | { kind: 'fixed'; dueDate: ISODate }
