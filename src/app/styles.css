@@ -1,65 +1,152 @@
+/* Overpass is drawn after road signs. Kept in the app, so it works offline. */
+@font-face {
+  font-family: Overpass; font-weight: 100 900; font-display: swap;
+  src: url('@fontsource-variable/overpass/files/overpass-latin-wght-normal.woff2') format('woff2');
+  /* Not U+00B7: this font swallows the space after a middle dot. */
+  unicode-range: U+0000-00B6, U+00B8-00FF, U+0131, U+0152-0153, U+2000-206F, U+20AC, U+2212;
+}
+/* The Romanian letters: ă ș ț */
+@font-face {
+  font-family: Overpass; font-weight: 100 900; font-display: swap;
+  src: url('@fontsource-variable/overpass/files/overpass-latin-ext-wght-normal.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+1EF2-1EFF, U+20A0-20C0;
+}
+
 :root {
-  color-scheme: dark;
-  --bg: #0d1110;
-  --surface: #171e1c;
-  --text: #eef3f1;
-  --muted: #9aa9a3;
-  --line: #2b3532;
-  --accent: #6fd3bd;
-  --on-accent: #06231d;
-  --amber: #f2b84b;
-  --danger: #ff7a6b;
+  color-scheme: light;
+  --bg: #fff;
+  --text: #17181c;
+  --muted: #565962;
+  --line: #dcdde1;
+  --tile: #e6e7ea;
+  --danger: #b3122a;
+  --sign: #ffd21f;
+  /* The chosen car's colour replaces these two, see paint.ts. */
+  --paint: #1553b5;
+  --body: #4b8bf0;
+  --top: env(safe-area-inset-top);
 }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.45 system-ui, sans-serif; overflow-wrap: anywhere; }
-.screen { max-width: 36rem; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 96px); }
-h1 { font-size: 1.6rem; margin: 8px 0 16px; }
-h2 { font-size: 1.1rem; margin: 24px 0 8px; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.4 Overpass, system-ui, sans-serif; overflow-wrap: anywhere; }
+.screen { max-width: 36rem; margin: 0 auto; padding: 0 20px calc(env(safe-area-inset-bottom) + 104px); }
+.screen > p:first-child { padding-top: calc(var(--top) + 16px); }
+/* Keeps the clock and battery readable while the page scrolls under them. */
+.status-strip { position: fixed; z-index: 1; inset: 0 0 auto 0; height: var(--top); background: var(--paint); }
+.hidden { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden; clip-path: inset(50%); }
+
+/* Every screen opens with a band in the car's colour: a plain title, or a hero with the car. */
+h1, .hero { margin: 0 -20px 20px; padding: calc(var(--top) + 16px) 20px 12px; background: var(--paint); color: #fff; }
+h1 { font-size: 2rem; font-weight: 900; line-height: 1.15; }
+h2 { font-size: 1.35rem; font-weight: 900; margin: 28px 0 10px; }
+.hero { position: relative; padding-bottom: 0; }
+.hero p { margin: 0; font-weight: 600; }
+.hero h1 { margin: 0; padding: 0; background: none; font-size: 2.2rem; }
+.hero-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 8px; }
+.hero .odometer { font-size: 2.6rem; font-weight: 900; line-height: 1; letter-spacing: -.02em; }
+.hero button:not(.link):not([aria-pressed]) { padding-inline: 12px; border-color: #fff; font-size: 1rem; color: var(--paint); }
+.cars { display: flex; flex-wrap: wrap; gap: 0 20px; margin-bottom: 14px; }
+.hero .cars.one { margin-bottom: 14px; font-size: 1.25rem; font-weight: 800; }
+.cars button { max-width: 100%; padding: 8px 0 2px; border: 0; border-bottom: 4px solid transparent; border-radius: 0; background: none; color: #fff; font-size: 1.25rem; font-weight: 600; text-align: left; }
+.cars button[aria-pressed="true"] { border-color: #fff; font-weight: 800; }
+.hero :focus-visible, .garage:focus-visible { outline-color: var(--sign); }
+
+.road { position: relative; margin: 18px -20px 0; padding-bottom: 9px; }
+.road::before { content: ''; position: absolute; inset: auto 0 0; height: 26px; background: #3a3c44; }
+.road::after { content: ''; position: absolute; inset: auto 0 10px; border-top: 3px dashed #fff; }
+.car-art { display: block; position: relative; z-index: 1; width: 76%; max-width: 20rem; margin: 0 auto; }
+.car-body { fill: var(--body); }
+.plate { display: inline-flex; max-width: 100%; border: 2px solid #17181c; border-radius: 5px; background: #fff; color: #17181c; font-size: 1.15rem; line-height: 1; overflow: hidden; }
+.plate i { display: flex; flex: none; align-items: end; padding: 0 4px 3px; background: #1446a0; color: #fff; font-size: .6em; font-style: normal; font-weight: 800; white-space: nowrap; overflow-wrap: normal; }
+.plate b { padding: 7px 8px 4px; font-weight: 800; }
+
 button, input, select, textarea { font: inherit; color: inherit; }
-button { min-height: 44px; padding: 8px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
-button.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); font-weight: 600; }
+/* Overpass sits high in its line, so the space above it is larger. */
+button { min-height: 44px; padding: 9px 16px 6px; border: 2px solid var(--text); border-radius: 8px; background: var(--bg); font-weight: 700; }
+button.primary { background: var(--paint); border-color: var(--paint); color: #fff; font-weight: 800; }
 button.danger { color: var(--danger); border-color: transparent; background: none; }
-button.link { border: 0; background: none; padding-left: 0; color: var(--accent); }
-:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-.field { display: block; margin-bottom: 12px; }
-.field span { display: block; font-size: .9rem; color: var(--muted); margin-bottom: 4px; }
-.field input, .field select, .field textarea { width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
-.actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
-.error { color: var(--danger); font-weight: 600; }
-.list, .totals { list-style: none; padding: 0; margin: 0 0 16px; }
-.list li { margin-bottom: 8px; }
-.row { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 12px; text-align: left; padding: 14px 16px; border-color: transparent; border-radius: 16px; }
-.row small { display: block; color: var(--muted); }
-.odometer { font-family: ui-monospace, monospace; font-variant-numeric: tabular-nums; letter-spacing: .02em; white-space: nowrap; }
-.totals li { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--line); }
-.entry { background: var(--surface); border-radius: 16px; padding: 14px 16px; }
-.entry p { margin: 0 0 4px; }
-.meta { color: var(--muted); font-size: .95rem; }
-.valid { color: var(--accent); font-weight: 600; }
-.tabs { position: fixed; inset: auto 0 0 0; display: grid; grid-template-columns: repeat(5, 1fr); background: var(--surface); border-top: 1px solid var(--line); padding: 4px 4px calc(env(safe-area-inset-bottom) + 4px); }
-.tabs button { display: flex; flex-direction: column; align-items: center; gap: 2px; border: 0; background: none; padding: 6px 2px; font-size: .8rem; color: var(--muted); overflow-wrap: normal; }
-.tabs button[aria-current] { color: var(--accent); font-weight: 700; }
-.entry h2 { margin: 0 0 4px; }
-.due-overdue .icon, .due-due_now .icon, .due-overdue strong, .due-due_now strong { color: var(--danger); }
-.icon { width: 24px; height: 24px; flex: none; }
-.entry .icon, .row .icon { color: var(--accent); }
-.title { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.title h2 { margin: 0; }
-.bar { height: 6px; margin: 8px 0 4px; border-radius: 6px; background: var(--line); overflow: hidden; }
-.bar i { display: block; height: 100%; background: var(--accent); }
-.bar.amber i { background: var(--amber); }
-.bar.red i { background: var(--danger); }
-.gauge { text-align: center; margin-bottom: 16px; }
-.gauge p { margin: 0; }
-.cars { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 12px; }
-.cars button { max-width: 100%; }
-.cars button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
-.dial { position: relative; max-width: 16rem; margin: 0 auto; }
-.dial svg { display: block; width: 100%; }
-.dial p { position: absolute; inset: auto 0 0 0; display: flex; flex-direction: column; line-height: 1.2; color: var(--muted); }
-.dial strong { color: var(--text); font-size: 2rem; }
-.gauge .actions { justify-content: center; }
-.gauge form { text-align: left; }
-.parts { border: 0; padding: 0; margin: 0 0 12px; }
-.parts legend { font-size: .9rem; color: var(--muted); margin-bottom: 4px; padding: 0; }
+button.link { border: 0; background: none; padding-inline: 0; }
+button:disabled { opacity: .5; }
+a { color: var(--paint); font-weight: 700; }
+:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
+.field { display: block; margin-bottom: 14px; }
+.field span, legend { display: block; padding: 0; font-size: .95rem; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+.field input, .field select, .field textarea { width: 100%; min-height: 48px; padding: 10px 12px 7px; border: 2px solid #8b8e98; border-radius: 8px; background: var(--bg); }
+.field :is(input, select, textarea):focus { outline: 0; border-color: var(--paint); box-shadow: 0 0 0 2px var(--paint); }
+fieldset { border: 0; padding: 0; margin: 0 0 16px; min-width: 0; }
+.preview { margin-top: 0; padding-top: 4px; }
+.swatches { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px 4px; }
+.swatches label { position: relative; display: flex; flex-direction: column; align-items: center; font-size: .85rem; }
+.swatches input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; }
+.swatches i { width: 40px; height: 40px; margin: 4px; border: 1px solid #8b8e98; border-radius: 50%; }
+.swatches input:checked + i { outline: 3px solid var(--text); outline-offset: 2px; }
+.swatches input:focus-visible + i { outline: 3px dashed var(--text); outline-offset: 2px; }
 .part { border-left: 2px solid var(--line); padding-left: 12px; margin-bottom: 12px; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.error { color: var(--danger); font-weight: 700; }
+.meta { color: var(--muted); font-size: .95rem; }
+.valid { color: var(--text); font-weight: 700; }
+.odometer { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.icon { width: 24px; height: 24px; flex: none; }
+
+.list { list-style: none; padding: 0; margin: 0 0 20px; }
+.tile { display: grid; place-content: center; place-items: center; flex: none; border-radius: 8px; line-height: 1; }
+.row { width: 100%; display: flex; padding: 14px 0 10px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; text-align: left; font-weight: 400; }
+.row small { display: block; color: var(--muted); }
+
+/* Due next */
+section form { margin-bottom: 20px; }
+.service p { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; margin: 0; font-weight: 700; }
+.service .bar { height: 12px; margin: 6px 0 20px; }
+.bar { height: 6px; margin-top: 10px; border-radius: 6px; background: var(--line); overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--muted); }
+.bar.amber i { background: var(--text); }
+.bar.red i { background: var(--danger); }
+.due { padding: 14px 0; border-bottom: 1px solid var(--line); }
+.due h2 { margin: 0; font-size: 1.2rem; font-weight: 800; line-height: 1.2; }
+.due p { margin: 0; font-size: .95rem; }
+.due > p { margin: 10px 0; }
+.due-row { display: grid; grid-template-columns: 70px minmax(0, 1fr) auto; gap: 12px; align-items: center; }
+.due .tile { min-height: 60px; padding: 9px 4px 5px; background: var(--tile); }
+.due .tile b { font-size: 1.55rem; font-weight: 800; }
+.due .tile small { font-size: .8rem; font-weight: 700; }
+.due.soon .tile { background: var(--text); color: #fff; }
+.due.late { margin-bottom: 8px; padding: 14px; border: 0; border-radius: 14px; background: var(--sign); }
+.due.late .due-row { grid-template-columns: 48px minmax(0, 1fr) auto; }
+.due.late .tile { padding: 0; background: none; color: var(--danger); }
+.due.late .tile .icon { width: 48px; height: 48px; fill: #fff; }
+.due.late .due-row button { background: var(--text); color: #fff; }
+.due.late .meta { color: var(--text); }
+.due.late .bar { background: #fff; }
+
+/* Cars */
+.garage { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) 46%; gap: 12px; align-items: end; padding: 18px 16px 12px; border: 0; border-radius: 14px; background: var(--paint); color: #fff; text-align: left; }
+.list li:has(.garage) { margin-bottom: 12px; }
+.garage strong { display: block; font-size: 1.5rem; font-weight: 900; line-height: 1.1; }
+.garage small { display: block; font-weight: 600; }
+.garage .odometer { display: block; margin-top: 14px; font-size: 1.2rem; font-weight: 800; }
+.garage > span:last-child { display: flex; flex-direction: column; align-items: end; gap: 12px; }
+.garage .car-art { width: 100%; }
+.garage .plate { font-size: 1.05rem; }
+
+/* History and reminders */
+.year { display: flex; justify-content: space-between; align-items: baseline; margin-top: 20px; font-size: 1.15rem; font-weight: 800; }
+.year h3 { margin: 0; font-size: 1.6rem; font-weight: 900; }
+.fold { border-bottom: 1px solid var(--line); }
+.fold summary { display: flex; align-items: center; gap: 12px; padding: 12px 0; list-style: none; cursor: pointer; }
+.fold summary::-webkit-details-marker { display: none; }
+.fold .tile { width: 44px; height: 44px; background: var(--text); color: #fff; }
+.fold-text { flex: 1; min-width: 0; line-height: 1.25; }
+.fold-text strong { display: block; font-weight: 800; }
+.fold-text small { display: block; font-size: .87rem; color: var(--muted); }
+.fold-text .valid { color: var(--text); }
+.side { font-weight: 800; white-space: nowrap; }
+.fold summary > .icon { color: var(--muted); margin-left: -6px; }
+.fold[open] summary > .icon { transform: rotate(180deg); }
+.fold-more { padding: 0 0 8px 56px; }
+.fold-more p { margin: 0 0 4px; }
+
+.tabs { position: fixed; z-index: 2; inset: auto 0 0 0; display: grid; grid-template-columns: repeat(5, 1fr); background: var(--bg); border-top: 1px solid var(--line); padding: 6px 4px calc(env(safe-area-inset-bottom) + 4px); }
+.tabs button { display: flex; flex-direction: column; align-items: center; gap: 4px; border: 0; background: none; padding: 4px 0; font-size: .75rem; font-weight: 600; color: var(--muted); overflow-wrap: normal; }
+.tabs button[aria-current] { color: var(--paint); font-weight: 800; }
+.tabs .icon { height: 28px; }
+.tabs .icon[data-icon="add"] { width: 46px; border-radius: 14px; background: var(--paint); color: #fff; padding: 3px; stroke-width: 2.6; }

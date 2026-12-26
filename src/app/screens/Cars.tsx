@@ -1,11 +1,13 @@
 import { useState, type FormEvent } from 'react'
 import { findParts } from '../../shared/parts.ts'
 import { conflictsWithHistory, latestReading } from '../../shared/mileage.ts'
+import { CAR_COLOURS, type CarColour } from '../../shared/colours.ts'
 import type { Car, Dataset } from '../../shared/types.ts'
 import { repo } from '../db/repo.ts'
-import { Icon } from '../Icon.tsx'
 import { formatDate, formatKm, parseKm, today } from '../format.ts'
 import { t } from '../i18n.ts'
+import { colourOf, PAINT, paintStyle } from '../paint.ts'
+import { CarArt, Plate, Road } from './CarArt.tsx'
 import { Field } from './Field.tsx'
 
 export const currentKm = (data: Dataset, carId: string) => latestReading(data.readings.filter((r) => r.carId === carId))?.km ?? null
@@ -16,6 +18,8 @@ export function CarForm({ data, car, onDone }: { data: Dataset; car: Car | null;
     name: car?.name ?? '', plate: car?.plate ?? '', make: car?.make ?? '', model: car?.model ?? '',
     year: car?.year?.toString() ?? '', odometer: known?.toString() ?? '',
   })
+  // A new car starts with the next colour in the list, so it differs from the last one.
+  const [colour, setColour] = useState<CarColour>(car ? colourOf(car, data.cars) : CAR_COLOURS[data.cars.length % CAR_COLOURS.length]!)
   const [error, setError] = useState('')
   const set = (key: keyof typeof form) => (e: { target: { value: string } }) => setForm({ ...form, [key]: e.target.value })
 
@@ -31,7 +35,7 @@ export function CarForm({ data, car, onDone }: { data: Dataset; car: Car | null;
     const history = data.readings.filter((r) => r.carId === id)
     if (newReading && conflictsWithHistory(history, today(), km) && !window.confirm(t.common.notFitEarlier(formatKm(km)))) return
     try {
-      await repo.saveCar({ id, name: form.name.trim(), plate: form.plate.trim(), make: form.make.trim(), model: form.model.trim(), year: year ? Number(year) : null })
+      await repo.saveCar({ id, name: form.name.trim(), plate: form.plate.trim(), make: form.make.trim(), model: form.model.trim(), year: year ? Number(year) : null, colour })
       if (newReading) await repo.saveTodayReading({ id: crypto.randomUUID(), carId: id, date: today(), km, entryId: null })
       onDone()
     } catch {
@@ -42,6 +46,19 @@ export function CarForm({ data, car, onDone }: { data: Dataset; car: Car | null;
   return (
     <form onSubmit={submit} noValidate>
       <h1>{car ? t.cars.edit : t.cars.new}</h1>
+      <fieldset className="colours">
+        <legend>{t.cars.colour}</legend>
+        <div className="hero preview" style={paintStyle(colour)}><Road /></div>
+        <div className="swatches">
+          {CAR_COLOURS.map((c) => (
+            <label key={c}>
+              <input type="radio" name="colour" checked={c === colour} onChange={() => setColour(c)} />
+              <i style={{ background: PAINT[c].body }} />
+              {t.cars.colours[c]}
+            </label>
+          ))}
+        </div>
+      </fieldset>
       <Field label={t.cars.name}><input value={form.name} onChange={set('name')} /></Field>
       <Field label={t.cars.plate}><input value={form.plate} onChange={set('plate')} autoCapitalize="characters" /></Field>
       <Field label={t.cars.make}><input value={form.make} onChange={set('make')} /></Field>
@@ -88,9 +105,13 @@ export function Cars({ data, adding, onAdding, onOpen }: { data: Dataset; adding
           const km = currentKm(data, car.id)
           return (
             <li key={car.id}>
-              <button className="row" onClick={() => onOpen(car.id)}>
-                <span className="title"><Icon name="car" /><span><strong>{car.name}</strong><small>{[car.plate, car.make, car.model, car.year].filter(Boolean).join(' · ')}</small></span></span>
-                <span className="odometer">{km === null ? t.cars.noReading : formatKm(km)}</span>
+              <button className="garage" style={paintStyle(colourOf(car, data.cars))} onClick={() => onOpen(car.id)}>
+                <span>
+                  <strong>{car.name}</strong>
+                  <small>{[car.make, car.model, car.year].filter(Boolean).join(' ')}</small>
+                  <span className="odometer">{km === null ? t.cars.noReading : formatKm(km)}</span>
+                </span>
+                <span><Plate text={car.plate} /><CarArt /></span>
               </button>
             </li>
           )

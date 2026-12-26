@@ -1,14 +1,16 @@
 import type { EntryType } from '../shared/types.ts'
 
-export type IconName = EntryType | 'due' | 'car' | 'add' | 'bell' | 'gear'
+export type IconName = EntryType | 'due' | 'car' | 'add' | 'bell' | 'gear' | 'open' | 'warning'
 
 // Line drawings on a 24 by 24 grid, drawn for this app.
 const PATHS: Record<IconName, string> = {
   due: 'M12 5a8 8 0 1 0 0 16a8 8 0 1 0 0-16M12 9v4l3 2M9 2h6',
   car: 'M3 17v-5l2-5h14l2 5v5H3M3 12h18M6 17v2M18 17v2M6.5 14.5h1M16.5 14.5h1',
-  add: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M12 8v8M8 12h8',
+  add: 'M12 5v14M5 12h14',
   bell: 'M6 16v-5a6 6 0 0 1 12 0v5l2 2H4l2-2M10 21h4',
-  gear: 'M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2',
+  gear: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5M9 14.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5',
+  open: 'M8 10l4 4l4-4',
+  warning: 'M12 4l9 16H3l9-16M12 10v4M12 17v.1',
   oil_change: 'M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11M9 15a3 3 0 0 0 3 3',
   part_change: 'M12 2l8 5v10l-8 5l-8-5V7l8-5M12 8.5a3.5 3.5 0 1 0 0 7a3.5 3.5 0 1 0 0-7',
   repair: 'M20 7a5 5 0 0 1-6.5 6L7 20a2 2 0 0 1-3-3l7-6.5A5 5 0 0 1 17 4l-3 3l3 3l3-3',

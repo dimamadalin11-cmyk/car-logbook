@@ -11,15 +11,15 @@ export default defineConfig({
         name: 'Car Logbook',
         short_name: 'Car Logbook',
         display: 'standalone',
-        background_color: '#0d1110',
-        theme_color: '#0d1110',
+        background_color: '#ffffff',
+        theme_color: '#ffffff',
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         // Backups and the calendar feed always come from the server, never from the cache.
         navigateFallbackDenylist: [/^\/api\//, /^\/feed\//],
       },
