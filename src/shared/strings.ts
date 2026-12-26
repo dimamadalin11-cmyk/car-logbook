@@ -1,3 +1,4 @@
+import type { CarColour } from './colours.ts'
 import type { EntryType } from './types.ts'
 
 export type Language = 'en' | 'ro'
@@ -106,6 +107,7 @@ const en = {
     notBackedUp: (date: string) => `Changes since ${date} are not backed up. Open Settings.`,
     empty: 'Nothing to show yet. Add a reminder under Reminders.',
     done: 'Done',
+    days: (n: number): string => (n === 1 ? 'day' : 'days'),
     needsOdometer: 'To estimate the km date, add an odometer reading. It takes two readings at least 14 days apart.',
   },
   gauge: {
@@ -140,12 +142,13 @@ const en = {
     search: 'Search parts',
     matches: 'Matching parts',
     noMatch: 'No part matches.',
+    colour: 'Colour',
+    colours: { red: 'Red', blue: 'Blue', green: 'Green', orange: 'Orange', brown: 'Brown', black: 'Black', grey: 'Grey', white: 'White' } as Record<CarColour, string>,
   },
   history: {
     confirmDeleteCar: (name: string) => `Delete ${name} with all its entries and reminders?`,
     all: '‹ All cars',
     deleteCar: 'Delete car',
-    costPerYear: 'Cost per year',
     title: 'History',
     empty: 'No service entries yet. Use Add to record one.',
     list: 'Service history',
@@ -333,6 +336,7 @@ export const ro: Strings = {
     notBackedUp: (date) => `Modificările din ${date} încoace nu sunt în copia de rezervă. Deschide Setări.`,
     empty: 'Încă nu e nimic de arătat. Adaugă un memento la Mementouri.',
     done: 'Gata',
+    days: (n) => roCount(n, 'zi', 'zile').replace(/^\d+ /, ''),
     needsOdometer: 'Ca să estimăm data după kilometri, adaugă o citire de kilometraj. Sunt necesare două citiri la cel puțin 14 zile distanță.',
   },
   gauge: {
@@ -367,12 +371,13 @@ export const ro: Strings = {
     search: 'Caută piese',
     matches: 'Piese găsite',
     noMatch: 'Nicio piesă găsită.',
+    colour: 'Culoare',
+    colours: { red: 'Roșu', blue: 'Albastru', green: 'Verde', orange: 'Portocaliu', brown: 'Maro', black: 'Negru', grey: 'Gri', white: 'Alb' },
   },
   history: {
     confirmDeleteCar: (name) => `Ștergi ${name} cu toate înregistrările și mementourile ei?`,
     all: '‹ Toate mașinile',
     deleteCar: 'Șterge mașina',
-    costPerYear: 'Cost pe an',
     title: 'Istoric',
     empty: 'Încă nu ai înregistrări. Folosește Adaugă ca să notezi una.',
     list: 'Istoric service',

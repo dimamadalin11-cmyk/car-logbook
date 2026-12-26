@@ -11,10 +11,10 @@ async function addCar(page: Page, name = 'Blue car', odometer = '') {
   await expect(page.getByRole('button', { name: new RegExp(name) })).toBeVisible()
 }
 
-test('the app is dark even when the phone is light', async ({ page }) => {
-  await page.emulateMedia({ colorScheme: 'light' })
+test('the app is light even when the phone is dark', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' })
   await page.goto('/')
-  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(13, 17, 16)')
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(255, 255, 255)')
 })
 
 test('every tab has an icon and keeps its name', async ({ page }) => {
@@ -54,7 +54,7 @@ async function addReminder(page: Page, title: string, rule: { due?: string; km?:
   await expect(page.getByRole('button', { name: 'Add reminder' })).toBeVisible()
 }
 
-test('with no car there is no gauge', async ({ page }) => {
+test('with no car there is no odometer', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByRole('heading', { name: 'Due next' })).toBeVisible()
   await expect(region(page)).toHaveCount(0)
@@ -69,7 +69,7 @@ test('the gauge shows the odometer and the km left to the nearest service', asyn
   await addReminder(page, 'Oil change', { km: '10000', lastKm: '1000' })
   await tab(page, 'Due next')
   await expect(region(page)).toContainText('Blue car')
-  await expect(region(page)).toContainText('Oil change: 3,200 km left')
+  await expect(region(page)).toContainText('Oil change 3,200 km left')
 })
 
 test('a passed km limit reads due now', async ({ page }) => {
@@ -77,7 +77,7 @@ test('a passed km limit reads due now', async ({ page }) => {
   await addCar(page, 'Blue car', '12000')
   await addReminder(page, 'Oil change', { km: '10000', lastKm: '1000' })
   await tab(page, 'Due next')
-  await expect(region(page)).toContainText('Oil change: due now')
+  await expect(region(page)).toContainText('Oil change due now')
 })
 
 test('a car without a reading says so, and its km reminder has no bar', async ({ page }) => {
@@ -125,15 +125,36 @@ test('the gauge agrees with the card when months run out before the km', async (
   await page.getByRole('button', { name: 'Save reminder' }).click()
   await tab(page, 'Due next')
   await expect(card(page, 'Oil change')).toContainText('Overdue')
-  await expect(region(page)).toContainText('Oil change: overdue')
+  await expect(region(page)).toContainText('Oil change overdue')
   await expect(region(page)).not.toContainText('left')
-  await expect(region(page).locator('path[data-tone="red"]')).toHaveAttribute('stroke-dasharray', '100 100')
+  await expect(region(page).locator('[data-tone="red"] i')).toHaveAttribute('style', 'width: 100%;')
 })
 
-test('the arc takes the colour of the reminder bar', async ({ page }) => {
+test('the km bar takes the tone of the reminder bar', async ({ page }) => {
   await page.goto('/')
   await addCar(page, 'Blue car', '9500')
   await addReminder(page, 'Oil change', { km: '10000', lastKm: '1000' })
   await tab(page, 'Due next')
-  await expect(region(page).locator('path[data-tone="amber"]')).toHaveCount(1)
+  await expect(region(page).locator('[data-tone="amber"]')).toHaveCount(1)
+})
+
+test('a car keeps its chosen colour, and the app takes it', async ({ page }) => {
+  await page.goto('/')
+  await addCar(page, 'First', '100')
+  await addCar(page, 'Second', '200')
+  const band = (name: string) => page.getByRole('button', { name: new RegExp(name) })
+  // Without a choice, two cars still differ.
+  await expect(band('First')).not.toHaveCSS('background-color', 'rgb(28, 107, 69)')
+  await band('Second').click()
+  await page.getByRole('button', { name: 'Edit car' }).click()
+  await page.getByRole('radio', { name: 'Green' }).check()
+  await page.getByRole('button', { name: 'Save car' }).click()
+  await expect(page.getByRole('button', { name: 'Delete car' })).toBeVisible() // saved
+  await page.reload()
+  await tab(page, 'Cars')
+  await expect(band('Second')).toHaveCSS('background-color', 'rgb(28, 107, 69)')
+  await tab(page, 'Due next')
+  await region(page).getByRole('button', { name: 'Second' }).click()
+  await tab(page, 'Settings')
+  await expect(page.getByRole('heading', { name: 'Settings' })).toHaveCSS('background-color', 'rgb(28, 107, 69)')
 })

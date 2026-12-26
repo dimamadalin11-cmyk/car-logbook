@@ -1,3 +1,4 @@
+import type { CarColour } from './colours.ts'
 import type { Language } from './strings.ts'
 
 export type { Language }
@@ -7,7 +8,11 @@ export type EntryType = 'oil_change' | 'part_change' | 'repair' | 'inspection' |
 /** Paid for a period rather than done in a workshop. */
 export const isCover = (type: EntryType): boolean => type === 'insurance' || type === 'vignette'
 
-export interface Car { id: string; name: string; plate: string; make: string; model: string; year: number | null }
+export interface Car {
+  id: string; name: string; plate: string; make: string; model: string; year: number | null
+  /** Missing on cars saved before 1.5.0. */
+  colour?: CarColour
+}
 export interface Reading { id: string; carId: string; date: ISODate; km: number; entryId: string | null }
 export interface Part { name: string; oe: string }
 export interface ServiceEntry {

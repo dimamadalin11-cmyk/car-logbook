@@ -3,7 +3,7 @@ id: garage-car-logbook
 name: Car Logbook
 tagline: Car service log with calendar reminders
 category: automation
-version: "1.4.0"
+version: "1.5.0"
 port: 8484
 icon: https://raw.githubusercontent.com/dimamadalin11-cmyk/car-logbook/main/public/icon-512.png
 description: >-
@@ -19,7 +19,7 @@ repo: https://github.com/dimamadalin11-cmyk/car-logbook
 support: https://github.com/dimamadalin11-cmyk/car-logbook/issues
 gallery: []
 releaseNotes: >-
-  Insurance and vignette entries with a "Valid until" date that carries into the reminder, and no workshop or parts to fill in.
+  A brighter look: the app takes the colour of your car, with a car drawing, number plates and history grouped by year.
 dependencies: []
 path: ""
 defaultUsername: ""

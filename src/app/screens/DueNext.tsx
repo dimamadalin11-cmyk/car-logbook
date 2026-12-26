@@ -2,10 +2,10 @@ import { useState } from 'react'
 import { isEmptyDataset } from '../../shared/backup.ts'
 import { diffDays } from '../../shared/dates.ts'
 import { computeDue } from '../../shared/due.ts'
-import type { Dataset, DueResult, Reading, Reminder } from '../../shared/types.ts'
+import type { Car, Dataset, DueResult, Reading, Reminder } from '../../shared/types.ts'
 import { downloadReminder } from '../calendarFile.ts'
 import { repo, type Meta } from '../db/repo.ts'
-import { formatDate, today } from '../format.ts'
+import { formatDate, formatNumber, today } from '../format.ts'
 import { Icon } from '../Icon.tsx'
 import { t } from '../i18n.ts'
 import { reminderProgress, type Progress } from '../progress.ts'
@@ -22,6 +22,10 @@ function Bar({ reminder, progress }: { reminder: Reminder; progress: Progress | 
       <i style={{ width: `${percent}%` }} />
     </div>
   )
+}
+
+function Days({ left }: { left: number }) {
+  return <><b>{formatNumber(left)}</b> <small>{t.dueNext.days(left)}</small></>
 }
 
 function Calendar({ data, reminder, due }: { data: Dataset; reminder: Reminder; due: DueResult }) {
@@ -47,7 +51,7 @@ function Calendar({ data, reminder, due }: { data: Dataset; reminder: Reminder; 
   )
 }
 
-export function DueNext({ data, meta, onDone }: { data: Dataset; meta: Meta; onDone: (reminder: Reminder) => void }) {
+export function DueNext({ data, meta, car, onPick, onDone }: { data: Dataset; meta: Meta; car: Car | undefined; onPick: (carId: string) => void; onDone: (reminder: Reminder) => void }) {
   const stale = !isEmptyDataset(data) && meta.dirtySince !== null && diffDays(meta.dirtySince.slice(0, 10), today()) > 14
   const refused = !isEmptyDataset(data) && !!meta.refusedAt
   const items = data.reminders
@@ -59,35 +63,43 @@ export function DueNext({ data, meta, onDone }: { data: Dataset; meta: Meta; onD
 
   return (
     <>
-      <h1>{t.dueNext.title}</h1>
+      <h1 className={car && 'hidden'}>{t.dueNext.title}</h1>
+      {car && <Gauge data={data} car={car} onPick={onPick} />}
       {stale && <p role="alert" className="error">{t.dueNext.notBackedUp(formatDate(meta.dirtySince!.slice(0, 10)))}</p>}
       {refused && <p role="alert" className="error">{t.settings.results.rejected}</p>}
-      <Gauge data={data} />
       {items.length === 0 && <p>{t.dueNext.empty}</p>}
       <ul className="list" aria-label={t.dueNext.title}>
-        {items.map(({ reminder, readings, due, progress }) => (
-          <li key={reminder.id} className={`entry due-${due.status}`}>
-            <div className="title">
-              <Icon name={reminder.matches ?? 'bell'} />
-              <h2>{reminder.title}</h2>
-            </div>
-            <p className="meta">{data.cars.find((c) => c.id === reminder.carId)?.name}</p>
-            <p>
-              <strong>{due.status === 'upcoming' && progress?.tone === 'amber' ? t.dueNext.soon : t.dueNext.status[due.status]}</strong>
-              {due.dueDate && ` · ${formatDate(due.dueDate)}`}
-              {due.estimated && ` ${t.dueNext.estimated}`}
-            </p>
-            <Bar reminder={reminder} progress={progress} />
-            <div className="actions"><button className="primary" onClick={() => onDone(reminder)}>{t.dueNext.done}</button></div>
-            {due.needsOdometer && (
-              <>
-                <p>{t.dueNext.needsOdometer}</p>
-                <OdometerForm carId={reminder.carId} readings={readings} />
-              </>
-            )}
-            {data.prefs.calendarMode === 'oneoff' && <Calendar data={data} reminder={reminder} due={due} />}
-          </li>
-        ))}
+        {items.map(({ reminder, readings, due, progress }) => {
+          const late = due.status === 'overdue' || due.status === 'due_now'
+          const soon = due.status === 'upcoming' && progress?.tone === 'amber'
+          return (
+            <li key={reminder.id} className={`due${late ? ' late' : soon ? ' soon' : ''}`}>
+              <div className="due-row">
+                <span className="tile">
+                  {late ? <Icon name="warning" /> : due.dueDate ? <Days left={diffDays(today(), due.dueDate)} /> : <Icon name={reminder.matches ?? 'bell'} />}
+                </span>
+                <div>
+                  <h2>{reminder.title}</h2>
+                  <p className="meta">{data.cars.find((c) => c.id === reminder.carId)?.name}</p>
+                  <p>
+                    <strong>{soon ? t.dueNext.soon : t.dueNext.status[due.status]}</strong>
+                    {due.dueDate && ` · ${formatDate(due.dueDate)}`}
+                    {due.estimated && ` ${t.dueNext.estimated}`}
+                  </p>
+                </div>
+                <button onClick={() => onDone(reminder)}>{t.dueNext.done}</button>
+              </div>
+              <Bar reminder={reminder} progress={progress} />
+              {due.needsOdometer && (
+                <>
+                  <p>{t.dueNext.needsOdometer}</p>
+                  <OdometerForm carId={reminder.carId} readings={readings} />
+                </>
+              )}
+              {data.prefs.calendarMode === 'oneoff' && <Calendar data={data} reminder={reminder} due={due} />}
+            </li>
+          )
+        })}
       </ul>
     </>
   )

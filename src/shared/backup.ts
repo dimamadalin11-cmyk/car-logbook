@@ -1,3 +1,4 @@
+import { CAR_COLOURS } from './colours.ts'
 import { partsFromText } from './parts.ts'
 import type { Dataset } from './types.ts'
 
@@ -33,7 +34,7 @@ const rule: Check = (v) =>
   shape({ kind: oneOf('interval'), months: orNull(wholeUpTo(1200)), km: orNull(km), lastDoneDate: date, lastDoneKm: orNull(km) })(v)
 
 const ITEMS: Record<'cars' | 'entries' | 'reminders' | 'readings', Check> = {
-  cars: shape({ id, name: text, plate: text, make: text, model: text, year: orNull(wholeUpTo(3000)) }),
+  cars: shape({ id, name: text, plate: text, make: text, model: text, year: orNull(wholeUpTo(3000)), colour: oneOf(undefined, ...CAR_COLOURS) }),
   entries: shape({ id, carId: id, date, odometerKm: orNull(km), type: entryType, description: text, parts, costMinor: orNull(wholeUpTo(Number.MAX_SAFE_INTEGER)), workshop: text, note: text, validUntil: (v) => v === undefined || orNull(date)(v) }),
   reminders: shape({ id, carId: id, title: text, matches: orNull(entryType), rule, exportedDue: orNull(date) }),
   readings: shape({ id, carId: id, date, km, entryId: orNull(id) }),

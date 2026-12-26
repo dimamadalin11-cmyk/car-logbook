@@ -124,10 +124,12 @@ test('a km rule needs the last done odometer, and an interval needs months or km
 test('reminders can be edited and deleted', async ({ page }) => {
   await addCar(page)
   await addFixed(page, 'Insurance', '2026-04-01')
+  await page.locator('summary').click()
   await page.getByRole('button', { name: 'Edit reminder' }).click()
   await page.getByLabel('Title').fill('Home insurance')
   await page.getByRole('button', { name: 'Save reminder' }).click()
   await expect(page.getByRole('list', { name: 'Reminders' })).toContainText('Home insurance')
+  await page.locator('summary').click()
   page.once('dialog', (d) => void d.accept())
   await page.getByRole('button', { name: 'Delete reminder' }).click()
   await expect(page.getByText('No reminders yet')).toBeVisible()
@@ -189,6 +191,7 @@ test('in one-off mode a reminder goes to the calendar and is flagged when its da
   await expect(item(page, 'Insurance')).toContainText('Added to calendar')
 
   await tab(page, 'Reminders')
+  await page.locator('summary').click()
   await page.getByRole('button', { name: 'Edit reminder' }).click()
   await page.getByLabel('Due date').fill('2026-05-01')
   await page.getByRole('button', { name: 'Save reminder' }).click()

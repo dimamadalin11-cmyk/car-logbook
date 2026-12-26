@@ -60,6 +60,7 @@ test('a car, a reminder and an entry work in Romanian', async ({ page }) => {
   const history = page.getByRole('list', { name: 'Istoric service' })
   await expect(history).toContainText('1.250,50 lei')
 
+  await page.locator('summary').click()
   await click('Modifică')
   await expect(page.getByLabel('Cost (lei)')).toHaveValue('1250,50')
   await click('Salvează înregistrarea')

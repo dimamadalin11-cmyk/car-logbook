@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import type { Dataset, Reminder } from '../../shared/types.ts'
 import { repo } from '../db/repo.ts'
-import { Icon } from '../Icon.tsx'
 import { formatDate, formatKm } from '../format.ts'
 import { t } from '../i18n.ts'
+import { Fold } from './Fold.tsx'
 import { ReminderForm } from './ReminderForm.tsx'
 
 function describe({ rule }: Reminder): string {
@@ -31,13 +31,13 @@ export function Reminders({ data, onAddCar }: { data: Dataset; onAddCar: () => v
       {data.reminders.length === 0 && <p>{t.reminders.empty}</p>}
       <ul className="list" aria-label={t.reminders.title}>
         {data.reminders.map((r) => (
-          <li key={r.id} className="entry">
-            <p className="title"><Icon name={r.matches ?? 'bell'} /><strong>{r.title}</strong> <span className="meta">{data.cars.find((c) => c.id === r.carId)?.name}</span></p>
-            <p className="meta">{describe(r)}</p>
-            <div className="actions">
-              <button onClick={() => setEditing(r.id)}>{t.reminders.edit}</button>
-              <button className="danger" onClick={() => window.confirm(t.reminders.confirmDelete(r.title)) && void repo.deleteReminder(r.id)}>{t.reminders.delete}</button>
-            </div>
+          <li key={r.id}>
+            <Fold icon={r.matches ?? 'bell'} title={r.title} sub={<><small>{data.cars.find((c) => c.id === r.carId)?.name}</small><small>{describe(r)}</small></>}>
+              <div className="actions">
+                <button onClick={() => setEditing(r.id)}>{t.reminders.edit}</button>
+                <button className="danger" onClick={() => window.confirm(t.reminders.confirmDelete(r.title)) && void repo.deleteReminder(r.id)}>{t.reminders.delete}</button>
+              </div>
+            </Fold>
           </li>
         ))}
       </ul>

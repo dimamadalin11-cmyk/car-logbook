@@ -7,6 +7,7 @@ import type { Reminder, ServiceEntry } from '../shared/types.ts'
 import { listBackups } from './backup/client.ts'
 import { useAutoBackup } from './backup/useAutoBackup.ts'
 import { repo } from './db/repo.ts'
+import { colourOf, paintStyle } from './paint.ts'
 import { applyLanguage, t } from './i18n.ts'
 import { Icon, type IconName } from './Icon.tsx'
 import { CarHistory } from './screens/CarHistory.tsx'
@@ -43,6 +44,9 @@ function Logbook() {
   useAutoBackup(meta?.revision)
   const [tab, setTab] = useState<Tab>('due')
   const [carId, setCarId] = useState<string | null>(null)
+  // The car last looked at. The whole app takes its colour, and Due next shows its odometer.
+  const [shownId, setShownId] = useState<string | null>(null)
+  const shown = data?.cars.find((c) => c.id === shownId) ?? data?.cars[0]
   const [entryId, setEntryId] = useState<string | null>(null)
   const [addingCar, setAddingCar] = useState(false)
   // The reminder being marked done on the new entry form.
@@ -83,7 +87,7 @@ function Logbook() {
       return car ? (
         <CarHistory key={car.id} data={data} car={car} onBack={() => setCarId(null)} onEdit={(id) => { setEntryId(id); setDoingId(null); setTab('add') }} />
       ) : (
-        <Cars data={data} adding={addingCar} onAdding={setAddingCar} onOpen={setCarId} />
+        <Cars data={data} adding={addingCar} onAdding={setAddingCar} onOpen={(id) => { setCarId(id); setShownId(id); window.scrollTo(0, 0) }} />
       )
     }
     if (tab === 'add') {
@@ -110,19 +114,21 @@ function Logbook() {
           await repo.saveReminder(restartInterval(done, saved)).catch(() => ids.unshift(done.id))
         }
         setCarId(saved.carId)
+        setShownId(saved.carId)
         setEntryId(null)
         setDoingId(null)
         setTab(done ? 'due' : 'cars')
         setOffer({ entry: saved, ids, create: !entry && !done && wantsReminder(data, saved) })
       }} />
     }
-    if (tab === 'due') return <DueNext data={data} meta={meta} onDone={(r) => { setDoingId(r.id); setEntryId(null); setTab('add'); window.scrollTo(0, 0) }} />
+    if (tab === 'due') return <DueNext data={data} meta={meta} car={shown} onPick={setShownId} onDone={(r) => { setDoingId(r.id); setEntryId(null); setTab('add'); window.scrollTo(0, 0) }} />
     if (tab === 'reminders') return <Reminders data={data} onAddCar={() => { go('cars'); setAddingCar(true) }} />
     return <Settings data={data} meta={meta} />
   }
 
   return (
-    <>
+    <div style={paintStyle(colourOf(shown, data?.cars ?? []))}>
+      <div className="status-strip" />
       <main className="screen">{screen()}</main>
       {!offerRestore && (
         <nav className="tabs" aria-label={t.app.mainNav}>
@@ -131,6 +137,6 @@ function Logbook() {
           ))}
         </nav>
       )}
-    </>
+    </div>
   )
 }

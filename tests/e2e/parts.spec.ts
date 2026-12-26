@@ -18,6 +18,7 @@ test('a part is found again by its OE number', async ({ page }) => {
   const history = page.getByRole('list', { name: 'Service history' })
   await expect(history).toContainText('Oil filter · OE 06J 115 403 Q')
 
+  await page.locator('summary').click()
   await click('Edit entry')
   await expect(page.getByLabel('Part name')).toHaveValue('Oil filter')
   await click('Save entry')
