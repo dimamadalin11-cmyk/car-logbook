@@ -125,10 +125,12 @@ test('Done moved to another car leaves the reminder alone', async ({ page }) => 
   await page.getByLabel('Name').fill('Red car')
   await page.getByRole('button', { name: 'Save car' }).click()
   await tab(page, 'Due next')
+  await page.getByRole('button', { name: 'All cars', exact: true }).click()
   await done(page, 'Oil')
   await page.getByLabel('Car').selectOption({ label: 'Red car' })
   await page.getByRole('button', { name: 'Save entry' }).click()
   await tab(page, 'Due next')
+  await page.getByRole('button', { name: 'All cars', exact: true }).click()
   await expect(item(page, 'Oil')).toContainText('1 Apr 2026')
 })
 

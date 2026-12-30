@@ -7,7 +7,7 @@ import type { Reminder, ServiceEntry } from '../shared/types.ts'
 import { listBackups } from './backup/client.ts'
 import { useAutoBackup } from './backup/useAutoBackup.ts'
 import { repo } from './db/repo.ts'
-import { colourOf, paintStyle } from './paint.ts'
+import { colourOf, PAINT, paintStyle } from './paint.ts'
 import { applyLanguage, t } from './i18n.ts'
 import { Icon, type IconName } from './Icon.tsx'
 import { CarHistory } from './screens/CarHistory.tsx'
@@ -47,24 +47,37 @@ function Logbook() {
   // The car last looked at. The whole app takes its colour, and Due next shows its odometer.
   const [shownId, setShownId] = useState<string | null>(null)
   const shown = data?.cars.find((c) => c.id === shownId) ?? data?.cars[0]
+  const activeColour = colourOf(shown, data?.cars ?? [])
   const [entryId, setEntryId] = useState<string | null>(null)
+  const [focusEntryId, setFocusEntryId] = useState<string | null>(null)
   const [addingCar, setAddingCar] = useState(false)
   // The reminder being marked done on the new entry form.
   const [doingId, setDoingId] = useState<string | null>(null)
   // Reminders still to be offered after saving an entry; `create` offers a new one instead.
   const [offer, setOffer] = useState<{ entry: ServiceEntry; ids: string[]; create?: boolean } | null>(null)
 
+  const needsRestoreCheck = !!data && !!meta && !meta.restoreAnswered && isEmptyDataset(data)
+
   useEffect(() => {
     void navigator.storage?.persist?.()
-    // Without the lab there is nothing to offer; the next open asks again.
-    listBackups(window.fetch.bind(window)).then(setCopies, () => {})
   }, [])
 
-  const offerRestore = !!data && !!meta && !meta.restoreAnswered && isEmptyDataset(data) && copies.length > 0
+  useEffect(() => {
+    if (!needsRestoreCheck) return
+    // Without the lab there is nothing to offer; the next open asks again.
+    listBackups(window.fetch.bind(window)).then(setCopies, () => {})
+  }, [needsRestoreCheck])
+
+  useEffect(() => {
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', PAINT[activeColour].band)
+  }, [activeColour])
+
+  const offerRestore = needsRestoreCheck && copies.length > 0
 
   function go(next: Tab) {
     setTab(next)
     setEntryId(null)
+    setFocusEntryId(null)
     setAddingCar(false)
     setOffer(null)
     setDoingId(null)
@@ -85,9 +98,9 @@ function Logbook() {
     if (offer?.create) return <ReminderOffer entry={offer.entry} onDone={() => setOffer(null)} />
     if (tab === 'cars') {
       return car ? (
-        <CarHistory key={car.id} data={data} car={car} onBack={() => setCarId(null)} onEdit={(id) => { setEntryId(id); setDoingId(null); setTab('add') }} />
+        <CarHistory key={car.id} data={data} car={car} focusEntryId={focusEntryId} onBack={() => { setCarId(null); setFocusEntryId(null) }} onEdit={(id) => { setEntryId(id); setDoingId(null); setFocusEntryId(null); setTab('add') }} />
       ) : (
-        <Cars data={data} adding={addingCar} onAdding={setAddingCar} onOpen={(id) => { setCarId(id); setShownId(id); window.scrollTo(0, 0) }} />
+        <Cars data={data} adding={addingCar} onAdding={setAddingCar} onOpen={(id, targetEntryId) => { setCarId(id); setShownId(id); setFocusEntryId(targetEntryId ?? null); if (!targetEntryId) window.scrollTo(0, 0) }} />
       )
     }
     if (tab === 'add') {
@@ -103,7 +116,7 @@ function Logbook() {
       }
       const entry = data.entries.find((e) => e.id === entryId) ?? null
       const from = entry ? undefined : data.reminders.find((r) => r.id === doingId)
-      return <EntryForm key={entry?.id ?? from?.id ?? 'new'} data={data} entry={entry} carId={first.id} from={from} onSaved={async (saved) => {
+      return <EntryForm key={entry?.id ?? from?.id ?? 'new'} data={data} entry={entry} carId={first.id} from={from} onCancel={() => { setEntryId(null); setDoingId(null); setTab(entry ? 'cars' : from ? 'due' : car ? 'cars' : 'due') }} onSaved={async (saved) => {
         // Moving the entry to another car makes it an ordinary entry.
         const done: Reminder | undefined = from?.carId === saved.carId ? from : undefined
         // Only a newly logged entry offers to move reminders on; editing one does not.
@@ -116,6 +129,7 @@ function Logbook() {
         setCarId(saved.carId)
         setShownId(saved.carId)
         setEntryId(null)
+        setFocusEntryId(null)
         setDoingId(null)
         setTab(done ? 'due' : 'cars')
         setOffer({ entry: saved, ids, create: !entry && !done && wantsReminder(data, saved) })
@@ -127,7 +141,7 @@ function Logbook() {
   }
 
   return (
-    <div style={paintStyle(colourOf(shown, data?.cars ?? []))}>
+    <div style={paintStyle(activeColour)}>
       <div className="status-strip" />
       <main className="screen">{screen()}</main>
       {!offerRestore && (

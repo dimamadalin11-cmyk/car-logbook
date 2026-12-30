@@ -13,13 +13,17 @@ export function backUpNow(force = false): Promise<UploadResult> {
 
 const quietly = () => void backUpNow().catch(() => {}) // a failure stays visible as "not yet backed up"
 
-/** Uploads on open, on return to the foreground, and 5 seconds after the last change. */
+/** Uploads on open, on return to the foreground, when back online, and 5 seconds after the last change. */
 export function useAutoBackup(revision: number | undefined) {
   useEffect(() => {
     quietly()
     const onVisible = () => document.visibilityState === 'visible' && quietly()
     document.addEventListener('visibilitychange', onVisible)
-    return () => document.removeEventListener('visibilitychange', onVisible)
+    window.addEventListener('online', quietly)
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible)
+      window.removeEventListener('online', quietly)
+    }
   }, [])
   useEffect(() => {
     if (!revision) return

@@ -26,8 +26,10 @@ function get(path: string): Promise<{ status: number; headers: Record<string, un
 
 beforeAll(async () => {
   root = await mkdtemp(join(tmpdir(), 'clb-http-'))
-  await mkdir(join(root, 'dist'))
+  await mkdir(join(root, 'dist', 'assets'), { recursive: true })
   await writeFile(join(root, 'dist', 'index.html'), '<title>Car Logbook</title>')
+  await writeFile(join(root, 'dist', 'font.woff2'), 'woff2data')
+  await writeFile(join(root, 'dist', 'assets', 'app-abc.js'), 'console.log(1)')
   await writeFile(join(root, 'package.json'), '{"secret":true}')
   server = createServer({ staticDir: join(root, 'dist'), dataDir: join(root, 'data'), now: () => new Date('2026-12-04T10:00:00Z') })
   await new Promise<void>((resolve) => server.listen(0, resolve))
@@ -50,7 +52,20 @@ describe('server skeleton', () => {
     const res = await get('/')
     expect(res.status).toBe(200)
     expect(res.headers['content-type']).toContain('text/html')
+    expect(res.headers['cache-control']).toBe('no-cache')
     expect(res.body).toContain('Car Logbook')
+  })
+
+  test('serves woff2 fonts with the right MIME type and caches hashed assets', async () => {
+    const font = await get('/font.woff2')
+    expect(font.status).toBe(200)
+    expect(font.headers['content-type']).toBe('font/woff2')
+    expect(font.headers['x-content-type-options']).toBe('nosniff')
+    expect(font.headers['cache-control']).toBe('no-cache')
+
+    const asset = await get('/assets/app-abc.js')
+    expect(asset.status).toBe(200)
+    expect(asset.headers['cache-control']).toBe('public, max-age=31536000, immutable')
   })
 
   test.each(['/../package.json', '/%2e%2e/package.json', '/%2e%2e%2fpackage.json'])('does not serve files outside the app: %s', async (path) => {

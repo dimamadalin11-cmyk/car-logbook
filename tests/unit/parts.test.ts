@@ -4,7 +4,7 @@ import { expect, test } from 'vitest'
 import { openDb } from '../../src/app/db/db.ts'
 import { createRepo } from '../../src/app/db/repo.ts'
 import { parseBackup } from '../../src/shared/backup.ts'
-import { findParts, partsFromText } from '../../src/shared/parts.ts'
+import { entryMatches, findParts, partsFromText, sortEntries } from '../../src/shared/parts.ts'
 import { backup } from './fixtures.ts'
 
 const withParts = (parts: unknown) => {
@@ -59,4 +59,32 @@ test('search finds Romanian names typed without diacritics', () => {
   const { data } = backup()
   data.entries[0]!.parts = [{ name: 'Plăcuțe frână față', oe: '' }]
   expect(findParts(data, 'placute frana')).toHaveLength(1)
+})
+
+test('entryMatches searches description, workshop, note, part name and OE loosely', () => {
+  const entry = {
+    ...backup().data.entries[0]!,
+    description: 'Schimb plăcuțe',
+    workshop: 'Auto Service București',
+    note: 'Garanție 2 ani',
+    parts: [{ name: 'Plăcuțe frână', oe: '5Q0-698-151' }],
+  }
+  expect(entryMatches(entry, '')).toBe(true)
+  expect(entryMatches(entry, 'schimb placute')).toBe(true)
+  expect(entryMatches(entry, 'bucuresti')).toBe(true)
+  expect(entryMatches(entry, 'garantie')).toBe(true)
+  expect(entryMatches(entry, '5q0698151')).toBe(true)
+  expect(entryMatches(entry, 'distrib')).toBe(false)
+})
+
+test('sortEntries orders newest first, then higher odometer, then id', () => {
+  const base = backup().data.entries[0]!
+  const sorted = sortEntries([
+    { ...base, id: 'b', date: '2026-05-10', odometerKm: 1000 },
+    { ...base, id: 'a', date: '2026-05-10', odometerKm: 1000 },
+    { ...base, id: 'c', date: '2026-05-10', odometerKm: 1500 },
+    { ...base, id: 'd', date: '2026-05-10', odometerKm: null },
+    { ...base, id: 'e', date: '2026-06-01', odometerKm: null },
+  ])
+  expect(sorted.map((e) => e.id)).toEqual(['e', 'c', 'a', 'b', 'd'])
 })

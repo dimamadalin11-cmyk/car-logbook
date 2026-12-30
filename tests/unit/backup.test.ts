@@ -42,6 +42,12 @@ describe('parseBackup', () => {
     expect([vignette('2027-13-40'), vignette(''), vignette(7)]).toEqual([false, false, false])
   })
 
+  test('accepts optional car VIN and notes as strings, and refuses non-strings', () => {
+    expect(broken((b) => Object.assign(b.data.cars[0], { vin: 'WVWZZZ1JZXW000001', notes: '5W-30' })).ok).toBe(true)
+    expect(broken((b) => Object.assign(b.data.cars[0], { vin: 123 })).ok).toBe(false)
+    expect(broken((b) => Object.assign(b.data.cars[0], { notes: ['5W-30'] })).ok).toBe(false)
+  })
+
   test('a newer format is named as such', () => {
     expect(broken((b) => (b.formatVersion = 2))).toEqual({ ok: false, reason: 'newer_version' })
   })

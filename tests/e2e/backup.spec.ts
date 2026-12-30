@@ -165,3 +165,18 @@ test('a refused automatic backup is shown at once', async ({ page }) => {
   await tab(page, 'Settings')
   await expect(page.getByText(/refused the backup/)).toHaveCount(0)
 })
+
+test('does not list backups on reload when the phone already has data', async ({ page }) => {
+  let listCalls = 0
+  await page.route('**/api/backups**', (route) => {
+    const req = route.request()
+    if (req.method() === 'GET' && new URL(req.url()).pathname === '/api/backups') listCalls++
+    return route.fulfill({ status: req.method() === 'PUT' ? 201 : 200, json: req.method() === 'PUT' ? {} : [] })
+  })
+  await page.goto('/')
+  await addCar(page)
+  await expect.poll(() => listCalls).toBe(1)
+  await page.reload()
+  await expect(page.getByRole('region', { name: 'Odometer' })).toBeVisible()
+  expect(listCalls).toBe(1)
+})

@@ -18,3 +18,14 @@ export function costTotals(entries: ServiceEntry[]): Record<number, number> {
   }
   return totals
 }
+
+export function allTimeCost(entries: ServiceEntry[]): number | null {
+  let total = 0
+  let seen = false
+  for (const e of entries) {
+    if (e.costMinor === null) continue
+    total += e.costMinor
+    seen = true
+  }
+  return seen ? total : null
+}

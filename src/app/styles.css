@@ -150,3 +150,18 @@ section form { margin-bottom: 20px; }
 .tabs button[aria-current] { color: var(--paint); font-weight: 800; }
 .tabs .icon { height: 28px; }
 .tabs .icon[data-icon="add"] { width: 46px; border-radius: 14px; background: var(--paint); color: #fff; padding: 3px; stroke-width: 2.6; }
+
+/* Glovebox card, filter pills, chips, hints, total */
+.glovebox { margin: -8px 0 18px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--tile); }
+.vin-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+.vin-row small { display: block; color: var(--muted); font-size: .8rem; font-weight: 700; }
+.vin-row strong { font-variant-numeric: tabular-nums; letter-spacing: .04em; }
+.copy-btn { min-height: 36px; padding: 6px 12px 4px; font-size: .9rem; }
+.car-notes { margin: 8px 0 0; white-space: pre-line; font-size: .95rem; }
+.vin-row + .car-notes { padding-top: 8px; border-top: 1px solid var(--line); }
+.filter-bar, .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+.filter-bar button, .chips button { min-height: 36px; padding: 6px 12px 4px; border: 2px solid var(--line); border-radius: 999px; font-size: .9rem; font-weight: 700; }
+.filter-bar button[aria-pressed="true"] { background: var(--paint); border-color: var(--paint); color: #fff; }
+.chips { margin-top: -6px; }
+.hint { margin: -10px 0 14px; font-size: .87rem; }
+.total-bar { margin: 4px 0 10px; font-size: 1rem; font-weight: 800; color: var(--muted); }

@@ -206,3 +206,11 @@ test('in feed mode there is no per-reminder calendar button', async ({ page }) =
   await expect(item(page, 'Insurance')).toContainText('1 Apr 2026')
   await expect(page.getByRole('button', { name: 'Add to calendar' })).toHaveCount(0)
 })
+
+test('new interval reminder pre-fills last done odometer from the car', async ({ page }) => {
+  await addCar(page, '42500')
+  await tab(page, 'Reminders')
+  await page.getByRole('button', { name: 'Add reminder' }).click()
+  await page.getByRole('button', { name: 'Oil change', exact: true }).click()
+  await expect(page.getByLabel('Last done at (km)')).toHaveValue('42500')
+})

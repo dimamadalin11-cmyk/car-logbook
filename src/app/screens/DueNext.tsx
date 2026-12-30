@@ -2,10 +2,11 @@ import { useState } from 'react'
 import { isEmptyDataset } from '../../shared/backup.ts'
 import { diffDays } from '../../shared/dates.ts'
 import { computeDue } from '../../shared/due.ts'
+import { latestReading } from '../../shared/mileage.ts'
 import type { Car, Dataset, DueResult, Reading, Reminder } from '../../shared/types.ts'
 import { downloadReminder } from '../calendarFile.ts'
 import { repo, type Meta } from '../db/repo.ts'
-import { formatDate, formatNumber, today } from '../format.ts'
+import { formatDate, formatKm, formatNumber, today } from '../format.ts'
 import { Icon } from '../Icon.tsx'
 import { t } from '../i18n.ts'
 import { reminderProgress, type Progress } from '../progress.ts'
@@ -52,9 +53,11 @@ function Calendar({ data, reminder, due }: { data: Dataset; reminder: Reminder; 
 }
 
 export function DueNext({ data, meta, car, onPick, onDone }: { data: Dataset; meta: Meta; car: Car | undefined; onPick: (carId: string) => void; onDone: (reminder: Reminder) => void }) {
+  const [showAll, setShowAll] = useState(false)
   const stale = !isEmptyDataset(data) && meta.dirtySince !== null && diffDays(meta.dirtySince.slice(0, 10), today()) > 14
   const refused = !isEmptyDataset(data) && !!meta.refusedAt
-  const items = data.reminders
+  const source = !car || showAll || data.cars.length <= 1 ? data.reminders : data.reminders.filter((r) => r.carId === car.id)
+  const items = source
     .map((reminder) => {
       const readings = data.readings.filter((r) => r.carId === reminder.carId)
       return { reminder, readings, due: computeDue(reminder, readings, today()), progress: reminderProgress(reminder, readings, today()) }
@@ -64,14 +67,23 @@ export function DueNext({ data, meta, car, onPick, onDone }: { data: Dataset; me
   return (
     <>
       <h1 className={car && 'hidden'}>{t.dueNext.title}</h1>
-      {car && <Gauge data={data} car={car} onPick={onPick} />}
+      {car && <Gauge data={data} car={car} onPick={(id) => { setShowAll(false); onPick(id) }} />}
+      {car && data.cars.length > 1 && (
+        <div className="filter-bar">
+          <button type="button" aria-pressed={!showAll} onClick={() => setShowAll(false)}>{t.dueNext.thisCar}</button>
+          <button type="button" aria-pressed={showAll} onClick={() => setShowAll(true)}>{t.dueNext.allCars}</button>
+        </div>
+      )}
       {stale && <p role="alert" className="error">{t.dueNext.notBackedUp(formatDate(meta.dirtySince!.slice(0, 10)))}</p>}
       {refused && <p role="alert" className="error">{t.settings.results.rejected}</p>}
-      {items.length === 0 && <p>{t.dueNext.empty}</p>}
+      {data.reminders.length === 0 ? <p>{t.dueNext.empty}</p> : items.length === 0 && car && <p>{t.dueNext.emptyForCar(car.name)}</p>}
       <ul className="list" aria-label={t.dueNext.title}>
         {items.map(({ reminder, readings, due, progress }) => {
           const late = due.status === 'overdue' || due.status === 'due_now'
           const soon = due.status === 'upcoming' && progress?.tone === 'amber'
+          const latest = latestReading(readings)
+          const limit = reminder.rule.kind === 'interval' && reminder.rule.km !== null && reminder.rule.lastDoneKm !== null ? reminder.rule.lastDoneKm + reminder.rule.km : null
+          const kmLeft = !late && latest && limit !== null && latest.km < limit ? { left: limit - latest.km, at: limit } : null
           return (
             <li key={reminder.id} className={`due${late ? ' late' : soon ? ' soon' : ''}`}>
               <div className="due-row">
@@ -86,6 +98,7 @@ export function DueNext({ data, meta, car, onPick, onDone }: { data: Dataset; me
                     {due.dueDate && ` · ${formatDate(due.dueDate)}`}
                     {due.estimated && ` ${t.dueNext.estimated}`}
                   </p>
+                  {kmLeft && <p className="meta">{t.dueNext.kmLeft(formatKm(kmLeft.left), formatKm(kmLeft.at))}</p>}
                 </div>
                 <button onClick={() => onDone(reminder)}>{t.dueNext.done}</button>
               </div>

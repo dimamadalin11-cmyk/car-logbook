@@ -17,6 +17,7 @@ export function CarForm({ data, car, onDone }: { data: Dataset; car: Car | null;
   const [form, setForm] = useState({
     name: car?.name ?? '', plate: car?.plate ?? '', make: car?.make ?? '', model: car?.model ?? '',
     year: car?.year?.toString() ?? '', odometer: known?.toString() ?? '',
+    vin: car?.vin ?? '', notes: car?.notes ?? '',
   })
   // A new car starts with the next colour in the list, so it differs from the last one.
   const [colour, setColour] = useState<CarColour>(car ? colourOf(car, data.cars) : CAR_COLOURS[data.cars.length % CAR_COLOURS.length]!)
@@ -34,8 +35,14 @@ export function CarForm({ data, car, onDone }: { data: Dataset; car: Car | null;
     const newReading = km !== null && km !== known
     const history = data.readings.filter((r) => r.carId === id)
     if (newReading && conflictsWithHistory(history, today(), km) && !window.confirm(t.common.notFitEarlier(formatKm(km)))) return
+    const vin = form.vin.trim()
+    const notes = form.notes.trim()
     try {
-      await repo.saveCar({ id, name: form.name.trim(), plate: form.plate.trim(), make: form.make.trim(), model: form.model.trim(), year: year ? Number(year) : null, colour })
+      await repo.saveCar({
+        id, name: form.name.trim(), plate: form.plate.trim(), make: form.make.trim(), model: form.model.trim(),
+        year: year ? Number(year) : null, colour,
+        ...(vin ? { vin } : {}), ...(notes ? { notes } : {}),
+      })
       if (newReading) await repo.saveTodayReading({ id: crypto.randomUUID(), carId: id, date: today(), km, entryId: null })
       onDone()
     } catch {
@@ -65,6 +72,8 @@ export function CarForm({ data, car, onDone }: { data: Dataset; car: Car | null;
       <Field label={t.cars.model}><input value={form.model} onChange={set('model')} /></Field>
       <Field label={t.cars.year}><input value={form.year} onChange={set('year')} inputMode="numeric" /></Field>
       <Field label={t.cars.currentKm}><input value={form.odometer} onChange={set('odometer')} inputMode="numeric" /></Field>
+      <Field label={t.cars.vin}><input value={form.vin} onChange={set('vin')} autoCapitalize="characters" autoCorrect="off" /></Field>
+      <Field label={t.cars.notes}><textarea value={form.notes} onChange={set('notes')} rows={3} /></Field>
       {error && <p role="alert" className="error">{error}</p>}
       <div className="actions">
         <button type="submit" className="primary">{t.cars.save}</button>
@@ -74,7 +83,7 @@ export function CarForm({ data, car, onDone }: { data: Dataset; car: Car | null;
   )
 }
 
-export function Cars({ data, adding, onAdding, onOpen }: { data: Dataset; adding: boolean; onAdding: (v: boolean) => void; onOpen: (carId: string) => void }) {
+export function Cars({ data, adding, onAdding, onOpen }: { data: Dataset; adding: boolean; onAdding: (v: boolean) => void; onOpen: (carId: string, entryId?: string) => void }) {
   const [query, setQuery] = useState('')
   const matches = findParts(data, query)
   if (adding) return <CarForm data={data} car={null} onDone={() => onAdding(false)} />
@@ -89,7 +98,7 @@ export function Cars({ data, adding, onAdding, onOpen }: { data: Dataset; adding
           <ul className="list" aria-label={t.cars.matches}>
             {matches.map(({ car, entry, part }, i) => (
               <li key={i}>
-                <button className="row" onClick={() => onOpen(car.id)}>
+                <button className="row" onClick={() => onOpen(car.id, entry.id)}>
                   <span>
                     <strong>{[part.name, part.oe && `OE ${part.oe}`].filter(Boolean).join(' · ')}</strong>
                     <small>{[car.name, formatDate(entry.date), entry.odometerKm !== null && formatKm(entry.odometerKm)].filter(Boolean).join(' · ')}</small>

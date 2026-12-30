@@ -124,3 +124,12 @@ test('a workshop and parts already typed stay visible and are kept', async ({ pa
   await expect(page.getByLabel('Workshop')).toHaveValue('Other garage')
   await expect(page.getByLabel('Part name')).toHaveValue('Sticker')
 })
+
+test('quick duration chips fill Valid until from the entry date', async ({ page }) => {
+  await tab(page, 'Add')
+  await page.getByLabel('Type').selectOption('insurance')
+  await page.getByRole('button', { name: '+6 months' }).click()
+  await expect(page.getByLabel('Valid until')).toHaveValue('2026-09-15')
+  await page.getByRole('button', { name: '+1 year' }).click()
+  await expect(page.getByLabel('Valid until')).toHaveValue('2027-03-15')
+})

@@ -1,14 +1,15 @@
 import { useState, type FormEvent } from 'react'
-import { conflictsWithHistory } from '../../shared/mileage.ts'
+import { addDays, addMonths } from '../../shared/dates.ts'
+import { conflictsWithHistory, latestReading } from '../../shared/mileage.ts'
 import { parseCost } from '../../shared/money.ts'
 import { isCover, type Dataset, type EntryType, type Reminder, type ServiceEntry } from '../../shared/types.ts'
 import { repo } from '../db/repo.ts'
 import { t } from '../i18n.ts'
-import { currencyName, formatCostInput, formatKm, parseKm, today } from '../format.ts'
+import { currencyName, formatCostInput, formatDate, formatKm, parseKm, today } from '../format.ts'
 import { Field } from './Field.tsx'
 
 /** `from` is the reminder being marked done; it fills in a new entry. */
-export function EntryForm({ data, entry, carId, from, onSaved }: { data: Dataset; entry: ServiceEntry | null; carId: string; from?: Reminder; onSaved: (e: ServiceEntry) => void }) {
+export function EntryForm({ data, entry, carId, from, onSaved, onCancel }: { data: Dataset; entry: ServiceEntry | null; carId: string; from?: Reminder; onSaved: (e: ServiceEntry) => void; onCancel: () => void }) {
   const [form, setForm] = useState({
     carId: entry?.carId ?? from?.carId ?? carId, date: entry?.date ?? today(), type: entry?.type ?? (from ? (from.matches ?? 'other') : ('oil_change' as EntryType)),
     odometer: entry?.odometerKm?.toString() ?? '', description: entry?.description ?? from?.title ?? '',
@@ -21,6 +22,7 @@ export function EntryForm({ data, entry, carId, from, onSaved }: { data: Dataset
   const [keepWork, setKeepWork] = useState(hasWork)
   const cover = isCover(form.type)
   const showWork = !cover || keepWork
+  const last = latestReading(data.readings.filter((r) => r.carId === form.carId))
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
   const set = (key: keyof typeof form) => (e: { target: { value: string } }) => setForm({ ...form, [key]: e.target.value })
@@ -62,8 +64,18 @@ export function EntryForm({ data, entry, carId, from, onSaved }: { data: Dataset
         <select value={form.type} onChange={(e) => { setKeepWork(hasWork()); set('type')(e) }}>{Object.entries(t.entryTypes).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
       </Field>
       <Field label={t.entry.date}><input type="date" value={form.date} onChange={set('date')} /></Field>
-      {cover && <Field label={t.entry.validUntil}><input type="date" value={form.validUntil} onChange={set('validUntil')} /></Field>}
+      {cover && (
+        <>
+          <Field label={t.entry.validUntil}><input type="date" value={form.validUntil} onChange={set('validUntil')} /></Field>
+          <div className="chips">
+            <button type="button" onClick={() => setForm({ ...form, validUntil: addDays(form.date || today(), 30) })}>{t.entry.plus30d}</button>
+            <button type="button" onClick={() => setForm({ ...form, validUntil: addMonths(form.date || today(), 6) })}>{t.entry.plus6m}</button>
+            <button type="button" onClick={() => setForm({ ...form, validUntil: addMonths(form.date || today(), 12) })}>{t.entry.plus1y}</button>
+          </div>
+        </>
+      )}
       <Field label={t.entry.odometer}><input value={form.odometer} onChange={set('odometer')} inputMode="numeric" /></Field>
+      {last && <p className="meta hint">{t.entry.lastOdometer(formatKm(last.km), formatDate(last.date))}</p>}
       <Field label={t.entry.description}><input value={form.description} onChange={set('description')} /></Field>
       {showWork && <fieldset className="parts">
         <legend>{t.entry.parts}</legend>
@@ -80,7 +92,10 @@ export function EntryForm({ data, entry, carId, from, onSaved }: { data: Dataset
       {showWork && <Field label={t.entry.workshop}><input value={form.workshop} onChange={set('workshop')} /></Field>}
       <Field label={t.entry.note}><textarea value={form.note} onChange={set('note')} rows={3} /></Field>
       {error && <p role="alert" className="error">{error}</p>}
-      <div className="actions"><button type="submit" className="primary" disabled={saving}>{t.entry.save}</button></div>
+      <div className="actions">
+        <button type="submit" className="primary" disabled={saving}>{t.entry.save}</button>
+        <button type="button" onClick={onCancel}>{t.common.cancel}</button>
+      </div>
     </form>
   )
 }

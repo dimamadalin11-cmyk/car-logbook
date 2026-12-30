@@ -20,6 +20,7 @@ const TYPES: Record<string, string> = {
   '.webmanifest': 'application/manifest+json',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
+  '.woff2': 'font/woff2',
 }
 
 function send(res: ServerResponse, status: number, type: string, body: string | Buffer, headers: Record<string, string> = {}) {
@@ -53,8 +54,9 @@ function readBody(req: IncomingMessage): Promise<string | null> {
 async function serveStatic(root: string, pathname: string, res: ServerResponse) {
   const file = resolve(join(root, pathname === '/' ? 'index.html' : pathname))
   if (!file.startsWith(resolve(root) + sep)) return send(res, 404, 'text/plain', 'Not found')
+  const cacheControl = pathname.startsWith('/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache'
   try {
-    send(res, 200, TYPES[extname(file)] ?? 'application/octet-stream', await readFile(file))
+    send(res, 200, TYPES[extname(file)] ?? 'application/octet-stream', await readFile(file), { 'cache-control': cacheControl })
   } catch {
     send(res, 404, 'text/plain', 'Not found')
   }

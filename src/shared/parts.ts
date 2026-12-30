@@ -22,3 +22,16 @@ export function findParts(data: Dataset, query: string): PartMatch[] {
       return car ? entry.parts.filter((p) => loose(p.oe).includes(wanted) || loose(p.name).includes(wanted)).map((part) => ({ car, entry, part })) : []
     })
 }
+
+/** True when an entry's description, workshop, note, or any part matches the query. */
+export function entryMatches(entry: ServiceEntry, query: string): boolean {
+  const wanted = loose(query)
+  if (!wanted) return true
+  const fields = [entry.description, entry.workshop, entry.note, ...entry.parts.flatMap((p) => [p.name, p.oe])]
+  return fields.some((field) => loose(field).includes(wanted))
+}
+
+/** Newest first, with deterministic same-day ordering by odometer then id. */
+export function sortEntries(entries: ServiceEntry[]): ServiceEntry[] {
+  return [...entries].sort((a, b) => b.date.localeCompare(a.date) || (b.odometerKm ?? -1) - (a.odometerKm ?? -1) || a.id.localeCompare(b.id))
+}

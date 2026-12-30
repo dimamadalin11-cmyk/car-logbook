@@ -107,8 +107,19 @@ test('with two cars the gauge switches, long names and big numbers fit', async (
   await expect(secondButton).toHaveAttribute('aria-pressed', 'true')
   await expect(firstButton).toHaveAttribute('aria-pressed', 'false')
   await expect(region(page)).toContainText('9,999,999')
+  await expect(page.getByRole('list', { name: 'Due next' }).getByRole('listitem')).toHaveCount(1)
+  await expect(page.getByRole('list', { name: 'Due next' })).toContainText('Inspection')
+  await page.getByRole('button', { name: 'All cars', exact: true }).click()
   await expect(page.getByRole('list', { name: 'Due next' }).getByRole('listitem')).toHaveCount(2)
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+})
+
+test('a km reminder card shows remaining km even without an estimated date', async ({ page }) => {
+  await page.goto('/')
+  await addCar(page, 'Blue car', '7800')
+  await addReminder(page, 'Oil change', { km: '10000', lastKm: '1000' })
+  await tab(page, 'Due next')
+  await expect(card(page, 'Oil change')).toContainText('3,200 km left (at 11,000 km)')
 })
 
 test('the gauge agrees with the card when months run out before the km', async ({ page }) => {
@@ -157,4 +168,5 @@ test('a car keeps its chosen colour, and the app takes it', async ({ page }) => 
   await region(page).getByRole('button', { name: 'Second' }).click()
   await tab(page, 'Settings')
   await expect(page.getByRole('heading', { name: 'Settings' })).toHaveCSS('background-color', 'rgb(28, 107, 69)')
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#1c6b45')
 })

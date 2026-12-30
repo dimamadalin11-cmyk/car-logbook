@@ -3,6 +3,7 @@ import type { Dataset, EntryType, Reminder, Rule } from '../../shared/types.ts'
 import { repo } from '../db/repo.ts'
 import { t } from '../i18n.ts'
 import { parseKm, today } from '../format.ts'
+import { currentKm } from './Cars.tsx'
 import { Field } from './Field.tsx'
 
 const PRESETS = [
@@ -15,12 +16,15 @@ const PRESETS = [
 export function ReminderForm({ data, reminder, onDone }: { data: Dataset; reminder: Reminder | null; onDone: () => void }) {
   const rule = reminder?.rule
   const interval = rule?.kind === 'interval' ? rule : null
+  const initialCarId = reminder?.carId ?? data.cars[0]?.id ?? ''
   const [form, setForm] = useState({
-    carId: reminder?.carId ?? data.cars[0]?.id ?? '', title: reminder?.title ?? '', matches: reminder?.matches ?? '',
+    carId: initialCarId, title: reminder?.title ?? '', matches: reminder?.matches ?? '',
     kind: rule?.kind ?? ('fixed' as Rule['kind']), dueDate: rule?.kind === 'fixed' ? rule.dueDate : '',
     months: interval?.months?.toString() ?? '', km: interval?.km?.toString() ?? '',
-    lastDoneDate: interval?.lastDoneDate ?? today(), lastDoneKm: interval?.lastDoneKm?.toString() ?? '',
+    lastDoneDate: interval?.lastDoneDate ?? today(),
+    lastDoneKm: reminder ? (interval?.lastDoneKm?.toString() ?? '') : (currentKm(data, initialCarId)?.toString() ?? ''),
   })
+  const [editedLastKm, setEditedLastKm] = useState(Boolean(reminder))
   const [error, setError] = useState('')
   const set = (key: keyof typeof form) => (e: { target: { value: string } }) => setForm({ ...form, [key]: e.target.value })
 
@@ -64,7 +68,10 @@ export function ReminderForm({ data, reminder, onDone }: { data: Dataset; remind
         </div>
       )}
       <Field label={t.common.car}>
-        <select value={form.carId} onChange={set('carId')}>{data.cars.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
+        <select value={form.carId} onChange={(e) => {
+          const nextCarId = e.target.value
+          setForm({ ...form, carId: nextCarId, ...(editedLastKm ? {} : { lastDoneKm: currentKm(data, nextCarId)?.toString() ?? '' }) })
+        }}>{data.cars.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
       </Field>
       <Field label={t.reminderForm.title}><input value={form.title} onChange={set('title')} /></Field>
       <Field label={t.reminderForm.repeats}>
@@ -80,7 +87,7 @@ export function ReminderForm({ data, reminder, onDone }: { data: Dataset; remind
           <Field label={t.reminderForm.everyMonths}><input value={form.months} onChange={set('months')} inputMode="numeric" /></Field>
           <Field label={t.reminderForm.everyKm}><input value={form.km} onChange={set('km')} inputMode="numeric" /></Field>
           <Field label={t.reminderForm.lastDoneOn}><input type="date" value={form.lastDoneDate} onChange={set('lastDoneDate')} /></Field>
-          <Field label={t.reminderForm.lastDoneAt}><input value={form.lastDoneKm} onChange={set('lastDoneKm')} inputMode="numeric" /></Field>
+          <Field label={t.reminderForm.lastDoneAt}><input value={form.lastDoneKm} onChange={(e) => { setEditedLastKm(true); set('lastDoneKm')(e) }} inputMode="numeric" /></Field>
         </>
       )}
       <Field label={t.reminderForm.matches}>
