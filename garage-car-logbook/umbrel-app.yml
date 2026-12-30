@@ -3,7 +3,7 @@ id: garage-car-logbook
 name: Car Logbook
 tagline: Car service log with calendar reminders
 category: automation
-version: "1.5.0"
+version: "1.6.0"
 port: 8484
 icon: https://raw.githubusercontent.com/dimamadalin11-cmyk/car-logbook/main/public/icon-512.png
 description: >-
@@ -19,7 +19,7 @@ repo: https://github.com/dimamadalin11-cmyk/car-logbook
 support: https://github.com/dimamadalin11-cmyk/car-logbook/issues
 gallery: []
 releaseNotes: >-
-  A brighter look: the app takes the colour of your car, with a car drawing, number plates and history grouped by year.
+  Glovebox details (VIN with one-tap copy and notes), history search and type filters, car-focused Due next with remaining km on each card, quicker entry forms, and smoother offline sync.
 dependencies: []
 path: ""
 defaultUsername: ""
